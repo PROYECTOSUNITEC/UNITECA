@@ -75,16 +75,18 @@
 
                 {% if current_user.can_download %}
                 <div class="mt-4 space-y-3">
-                    <a href="#visor-split" class="boton-primario w-full justify-between">
+                    <a href="{% url 'descargar_archivo' teg.id 'pdf' %}?rol={{ current_user.role_key }}"
+                       class="boton-primario w-full justify-between">
                         <span>↓ Descargar tomo PDF</span>
                         <span class="font-mono text-xs opacity-90">{{ teg.peso_pdf }}</span>
                     </a>
-                    <a href="#visor-split" class="boton-secundario w-full justify-between">
+                    <a href="{% url 'descargar_archivo' teg.id 'laminas' %}?rol={{ current_user.role_key }}"
+                       class="boton-secundario w-full justify-between">
                         <span>↓ Descargar láminas</span>
                         <span class="font-mono text-xs">{{ teg.peso_laminas }}</span>
                     </a>
                     {% if current_user.can_manage %}
-                    <a href="{% url 'upload' %}" class="boton-secundario w-full">
+                    <a href="{% url 'editar_teg' teg.id %}" class="boton-secundario w-full">
                         Editar registro
                     </a>
                     {% endif %}
@@ -123,7 +125,7 @@
         </aside>
     </section>
 
-    <!-- Vista dividida (Split-View) en dos columnas: PDF Principal + Láminas de Defensa -->
+    <!-- Vista dividida (Split-View) interactiva en dos columnas: PDF Principal + Láminas -->
     <section id="visor-split" class="space-y-5 border-t border-rule pt-8">
         <h2 class="font-serif text-2xl font-medium">
             Lectura paralela: documento principal y presentación de defensa
@@ -131,19 +133,22 @@
 
         <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
 
-            <!-- Columna 1: Visor del Documento PDF Principal del TEG -->
+            <!-- Columna 1: Visor interactivo del Documento PDF Principal -->
             <div class="flex flex-col border border-rule bg-sheet">
-                <div class="flex items-center justify-between border-b border-rule bg-paper px-4 py-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-paper px-4 py-2.5">
                     <span class="font-sans text-xs font-semibold uppercase tracking-[0.12em]">
                         Documento PDF principal
                     </span>
-                    <span class="font-mono text-xs text-ink-soft">
-                        Pág. 1 de {{ teg.paginas }}
-                    </span>
+                    <div class="flex items-center gap-2 font-mono text-xs text-ink-soft">
+                        <button type="button" id="pdfPrev" class="border border-rule bg-sheet px-2 py-0.5 hover:border-ink hover:text-ink">‹</button>
+                        <span id="pdfPageIndicator">Pág. 1 de {{ teg.paginas }}</span>
+                        <button type="button" id="pdfNext" class="border border-rule bg-sheet px-2 py-0.5 hover:border-ink hover:text-ink">›</button>
+                    </div>
                 </div>
 
                 <div class="flex-1 bg-paper/50 p-5 sm:p-7">
-                    <div class="mx-auto max-w-xl border border-rule bg-sheet p-7 sm:p-8">
+                    <!-- Vista de Portada e Índice (Capítulo 0) -->
+                    <div id="pdfPage0" class="pdf-page mx-auto max-w-xl border border-rule bg-sheet p-7 sm:p-8">
                         <div class="border-b border-rule pb-5 text-center">
                             <img src="{% static 'core/img/escudo_unitec.png' %}" alt="Escudo UNITEC" class="mx-auto h-11 w-auto">
                             <p class="mt-2 font-sans text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-ink-soft">
@@ -160,21 +165,53 @@
                         </div>
 
                         <div class="mt-5">
-                            <p class="rotulo mb-2.5">Contenido del documento</p>
+                            <p class="rotulo mb-2.5">Contenido del documento (clic para navegar)</p>
                             <ol class="space-y-1.5 text-sm">
                                 {% for cap in capitulos %}
-                                <li class="flex items-baseline">
-                                    <span>
-                                        {% if cap.numero %}<span class="font-mono text-xs text-ink-soft mr-1">Cap. {{ cap.numero }}.</span>{% endif %}
-                                        {{ cap.titulo }}
-                                    </span>
-                                    <span class="guias"></span>
-                                    <span class="font-mono text-xs text-ink-soft">{{ cap.pagina }}</span>
+                                <li>
+                                    <button type="button" data-cap-idx="{{ forloop.counter0 }}"
+                                            class="cap-link flex w-full items-baseline text-left hover:text-unitec">
+                                        <span>
+                                            {% if cap.numero %}<span class="font-mono text-xs text-ink-soft mr-1">Cap. {{ cap.numero }}.</span>{% endif %}
+                                            {{ cap.titulo }}
+                                        </span>
+                                        <span class="guias"></span>
+                                        <span class="font-mono text-xs text-ink-soft">{{ cap.pagina }}</span>
+                                    </button>
                                 </li>
                                 {% endfor %}
                             </ol>
                         </div>
                     </div>
+
+                    <!-- Vistas de capítulos interiores -->
+                    {% for cap in capitulos %}
+                    {% if not forloop.first %}
+                    <div id="pdfPage{{ forloop.counter0 }}" class="pdf-page hidden mx-auto max-w-xl border border-rule bg-sheet p-7 sm:p-9">
+                        <div class="flex items-center justify-between border-b border-rule pb-3">
+                            <span class="rotulo">Capítulo {{ cap.numero }} · {{ cap.titulo }}</span>
+                            <button type="button" data-cap-idx="0" class="cap-link enlace font-sans text-xs uppercase tracking-wider">
+                                Ir al índice
+                            </button>
+                        </div>
+                        <h3 class="mt-5 font-serif text-2xl font-medium">
+                            {% if cap.numero %}{{ cap.numero }}. {% endif %}{{ cap.titulo }}
+                        </h3>
+                        <p class="capitular mt-4 text-base leading-relaxed text-ink">
+                            {{ teg.resumen }}
+                        </p>
+                        <p class="mt-4 text-base leading-relaxed text-ink-soft">
+                            Desarrollo correspondiente a «{{ teg.titulo }}», presentado en la escuela de
+                            {{ teg.carrera }} bajo la tutoría de {{ teg.tutor }}. Línea de investigación:
+                            {{ teg.linea }}.
+                        </p>
+                        <div class="mt-6 border-t border-rule pt-3 font-mono text-xs text-ink-soft flex justify-between">
+                            <span>{{ teg.codigo }}</span>
+                            <span>Página {{ cap.pagina }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
                 </div>
 
                 <div class="flex items-center justify-between border-t border-rule bg-paper px-4 py-2 font-mono text-xs text-ink-soft">
@@ -183,33 +220,35 @@
                 </div>
             </div>
 
-            <!-- Columna 2: Visor de las Láminas de Presentación de la Defensa -->
+            <!-- Columna 2: Visor interactivo de las Láminas de Presentación -->
             <div class="flex flex-col border border-rule bg-sheet">
-                <div class="flex items-center justify-between border-b border-rule bg-paper px-4 py-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-paper px-4 py-2.5">
                     <span class="font-sans text-xs font-semibold uppercase tracking-[0.12em]">
                         Láminas de presentación de la defensa
                     </span>
-                    <span class="font-mono text-xs text-ink-soft">
-                        Lámina 1 de {{ teg.laminas }}
-                    </span>
+                    <div class="flex items-center gap-2 font-mono text-xs text-ink-soft">
+                        <button type="button" id="slidePrev" class="border border-rule bg-sheet px-2 py-0.5 hover:border-ink hover:text-ink">‹</button>
+                        <span id="slideIndicator">Lámina 1 de {{ teg.laminas }}</span>
+                        <button type="button" id="slideNext" class="border border-rule bg-sheet px-2 py-0.5 hover:border-ink hover:text-ink">›</button>
+                    </div>
                 </div>
 
                 <div class="flex-1 flex flex-col justify-between gap-5 bg-paper/50 p-5 sm:p-7">
                     <div class="aspect-video w-full border border-rule bg-sheet p-6 flex flex-col justify-between"
                          style="border-left: 5px solid {{ teg.carrera_color }};">
                         <div class="flex items-center justify-between border-b border-rule pb-2">
-                            <span class="rotulo">Defensa de TEG · {{ teg.codigo }}</span>
-                            <span class="font-mono text-xs text-ink-soft">01 / {{ teg.laminas }}</span>
+                            <span class="rotulo" id="slideSectionLabel">Defensa de TEG · {{ teg.codigo }}</span>
+                            <span class="font-mono text-xs text-ink-soft" id="slideNumberBadge">01 / {{ teg.laminas }}</span>
                         </div>
 
                         <div class="my-auto py-3">
-                            <p class="font-sans text-xs font-semibold uppercase tracking-wider" style="color: {{ teg.carrera_color }};">
+                            <p class="font-sans text-xs font-semibold uppercase tracking-wider" style="color: {{ teg.carrera_color }};" id="slideTopic">
                                 {{ teg.carrera }}
                             </p>
-                            <h3 class="mt-1.5 font-serif text-xl font-medium leading-snug">
+                            <h3 class="mt-1.5 font-serif text-xl font-medium leading-snug" id="slideHeading">
                                 {{ teg.titulo }}
                             </h3>
-                            <p class="mt-2.5 text-sm text-ink-soft">
+                            <p class="mt-2.5 text-sm text-ink-soft" id="slideBody">
                                 {{ teg.autor }} · Tutor: {{ teg.tutor }}
                             </p>
                         </div>
@@ -222,10 +261,11 @@
 
                     <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                         {% for slide in slides_preview %}
-                        <div class="border p-2.5 {% if forloop.first %}border-unitec bg-sheet{% else %}border-rule bg-paper/70{% endif %}">
+                        <button type="button" data-slide-idx="{{ forloop.counter0 }}"
+                                class="slide-thumb text-left border p-2.5 transition-colors {% if forloop.first %}border-unitec bg-sheet{% else %}border-rule bg-paper/70 hover:border-ink{% endif %}">
                             <span class="font-mono text-[0.65rem] text-unitec">0{{ forloop.counter }}</span>
                             <p class="mt-0.5 truncate font-serif text-sm font-medium">{{ slide.titulo }}</p>
-                        </div>
+                        </button>
                         {% endfor %}
                     </div>
                 </div>
@@ -238,5 +278,111 @@
         </div>
     </section>
 
+    <!-- Documentos relacionados para seguir explorando -->
+    {% if relacionados %}
+    <section class="border-t border-rule pt-8">
+        <p class="rotulo">Documentos relacionados en el catálogo</p>
+        <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {% for rel in relacionados %}
+            <a href="{% url 'detalle' rel.id %}" class="group block border border-rule bg-sheet p-5 transition-colors hover:border-ink">
+                <span class="font-sans text-[0.68rem] font-semibold uppercase tracking-wider" style="color: {{ rel.carrera_color }};">
+                    {{ rel.carrera_abrev }}
+                </span>
+                <h3 class="mt-1.5 font-serif text-lg font-medium leading-snug group-hover:text-unitec">
+                    {{ rel.titulo }}
+                </h3>
+                <p class="mt-2 versalitas text-sm text-ink-soft">{{ rel.autor }} · {{ rel.anio }}</p>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var totalPaginas = {{ teg.paginas }};
+        var totalLaminas = {{ teg.laminas }};
+        var capitulosPaginas = [{% for cap in capitulos %}{{ cap.pagina }}{% if not forloop.last %}, {% endif %}{% endfor %}];
+        var pdfActual = 0;
+
+        function mostrarPdf(idx) {
+            if (idx < 0) idx = 0;
+            if (idx >= capitulosPaginas.length) idx = capitulosPaginas.length - 1;
+            pdfActual = idx;
+            document.querySelectorAll('.pdf-page').forEach(function (el) { el.classList.add('hidden'); });
+            var activo = document.getElementById('pdfPage' + idx);
+            if (activo) activo.classList.remove('hidden');
+            document.getElementById('pdfPageIndicator').textContent =
+                'Pág. ' + capitulosPaginas[idx] + ' de ' + totalPaginas;
+        }
+
+        document.getElementById('pdfPrev').addEventListener('click', function () { mostrarPdf(pdfActual - 1); });
+        document.getElementById('pdfNext').addEventListener('click', function () { mostrarPdf(pdfActual + 1); });
+        document.querySelectorAll('.cap-link').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                mostrarPdf(parseInt(btn.getAttribute('data-cap-idx'), 10));
+            });
+        });
+
+        var slidesData = [
+            {
+                label: 'Defensa de TEG · {{ teg.codigo|escapejs }}',
+                topic: '{{ teg.carrera|escapejs }}',
+                heading: '{{ teg.titulo|escapejs }}',
+                body: '{{ teg.autor|escapejs }} · Tutor: {{ teg.tutor|escapejs }}'
+            },
+            {
+                label: 'Lámina 02 · Planteamiento y objetivos',
+                topic: '{{ teg.linea|escapejs }}',
+                heading: 'Alcance de la investigación',
+                body: '{{ teg.resumen|escapejs }}'
+            },
+            {
+                label: 'Lámina 03 · Marco metodológico',
+                topic: 'Metodología aplicada',
+                heading: 'Diseño experimental y herramientas',
+                body: 'Trabajo desarrollado en la escuela de {{ teg.carrera|escapejs }} con una extensión de {{ teg.paginas }} páginas.'
+            },
+            {
+                label: 'Lámina 04 · Resultados y conclusiones',
+                topic: 'Aportes principales',
+                heading: 'Conclusiones de la defensa',
+                body: 'Aprobado el {{ teg.fecha_larga|escapejs }}{% if teg.mencion %} con Mención {{ teg.mencion|escapejs }}{% endif %}.'
+            }
+        ];
+        var slideActual = 0;
+
+        function mostrarSlide(idx) {
+            if (idx < 0) idx = 0;
+            if (idx >= slidesData.length) idx = slidesData.length - 1;
+            slideActual = idx;
+            var s = slidesData[idx];
+            document.getElementById('slideSectionLabel').textContent = s.label;
+            document.getElementById('slideTopic').textContent = s.topic;
+            document.getElementById('slideHeading').textContent = s.heading;
+            document.getElementById('slideBody').textContent = s.body;
+            document.getElementById('slideIndicator').textContent = 'Lámina ' + (idx + 1) + ' de ' + totalLaminas;
+            document.getElementById('slideNumberBadge').textContent = '0' + (idx + 1) + ' / ' + totalLaminas;
+
+            document.querySelectorAll('.slide-thumb').forEach(function (el, i) {
+                el.classList.toggle('border-unitec', i === idx);
+                el.classList.toggle('bg-sheet', i === idx);
+                el.classList.toggle('border-rule', i !== idx);
+                el.classList.toggle('bg-paper/70', i !== idx);
+            });
+        }
+
+        document.getElementById('slidePrev').addEventListener('click', function () { mostrarSlide(slideActual - 1); });
+        document.getElementById('slideNext').addEventListener('click', function () { mostrarSlide(slideActual + 1); });
+        document.querySelectorAll('.slide-thumb').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                mostrarSlide(parseInt(btn.getAttribute('data-slide-idx'), 10));
+            });
+        });
+    })();
+</script>
 {% endblock %}
