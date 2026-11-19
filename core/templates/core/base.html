@@ -165,7 +165,7 @@
             <div class="flex items-center gap-5">
                 <div class="text-right">
                     <p class="versalitas text-lg leading-none">{{ current_user.name|default:"Valentina Acevedo" }}</p>
-                    <p class="mt-1 font-mono text-[0.68rem] uppercase text-ink-soft">
+                    <div class="mt-1 font-mono text-[0.68rem] uppercase text-ink-soft">
                         [ {{ current_user.role_label|default:"Personal Académico" }} ]
                         {% if request.user.is_authenticated %}
                         · <form action="{% url 'logout' %}" method="post" class="inline">
@@ -175,7 +175,7 @@
                         {% else %}
                         · <a href="{% url 'login' %}" class="enlace normal-case">acceder</a>
                         {% endif %}
-                    </p>
+                    </div>
                 </div>
                 <button type="button" onclick="alternarTema()"
                         class="flex h-11 items-center gap-2 rounded-[2px] border border-rule px-3 font-sans text-[0.7rem] uppercase tracking-[0.12em] text-ink-soft transition-colors hover:border-ink hover:text-ink"
@@ -195,9 +195,6 @@
             <ul class="flex flex-wrap items-center gap-x-8 gap-y-2 font-sans text-[0.78rem] font-medium uppercase tracking-[0.14em]">
                 <li>
                     <a href="{% url 'dashboard' %}" class="border-b-2 pb-1 transition-colors {% if actual == 'dashboard' or actual == 'detalle' %}border-unitec text-ink{% else %}border-transparent text-ink-soft hover:text-ink{% endif %}">Catálogo</a>
-                </li>
-                <li>
-                    <a href="{% url 'upload' %}" class="border-b-2 pb-1 transition-colors {% if actual == 'upload' or actual == 'editar_teg' %}border-unitec text-ink{% else %}border-transparent text-ink-soft hover:text-ink{% endif %}">Registrar documento</a>
                 </li>
             </ul>
             {% endwith %}
