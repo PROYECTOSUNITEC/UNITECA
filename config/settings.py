@@ -161,8 +161,7 @@ else:
     EMAIL_USE_TLS = False
     EMAIL_USE_SSL = False
 
-DEFAULT_FROM_EMAIL = os.environ.get(
-    "DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "noreply@uniteca.local"
-)
+_FALLBACK_EMAIL = EMAIL_HOST_USER or "noreply@uniteca.local"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", _FALLBACK_EMAIL)
 SERVER_EMAIL = EMAIL_HOST_USER or "noreply@uniteca.local"
 PASSWORD_RESET_TIMEOUT = 900  # 15 minutos

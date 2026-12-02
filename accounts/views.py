@@ -126,9 +126,8 @@ class PasswordResetConfirmView(View):
 
             usuario.set_password(new_password)
             usuario.save()
-            messages.success(
-                request, "¡Contraseña actualizada con éxito! Ya puedes iniciar sesión."
-            )
+            msg = "¡Contraseña actualizada con éxito! Ya puedes iniciar sesión."
+            messages.success(request, msg)
             return redirect("login")
 
         messages.error(request, "El enlace de recuperación es inválido o ha expirado.")

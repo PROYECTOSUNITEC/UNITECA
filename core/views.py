@@ -566,17 +566,18 @@ def _build_pdf_bytes(title: str, subtitle: str) -> bytes:
     safe_sub = safe_sub.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
     stream = (
-        f"BT /F1 14 Tf 50 750 Td (UNITECa - Repositorio Digital de TEG) Tj "
+        "BT /F1 14 Tf 50 750 Td (UNITECa - Repositorio Digital de TEG) Tj "
         f"0 -28 Td /F1 12 Tf ({safe_title[:85]}) Tj "
         f"0 -22 Td /F1 10 Tf ({safe_sub[:95]}) Tj ET"
+    )
+    obj3 = (
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+        "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n"
     )
     objects = [
         "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
         "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
-        (
-            "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-            "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n"
-        ),
+        obj3,
         f"4 0 obj << /Length {len(stream)} >> stream\n{stream}\nendstream\nendobj\n",
         "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
     ]
@@ -591,9 +592,14 @@ def _build_pdf_bytes(title: str, subtitle: str) -> bytes:
     xref = f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n"
     for off in offsets:
         xref += f"{off:010d} 00000 n \n"
-    trailer = (
-        f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\n"
-        f"startxref\n{xref_pos}\n%%EOF\n"
+    trailer = "\n".join(
+        [
+            f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>",
+            "startxref",
+            str(xref_pos),
+            "%%EOF",
+            "",
+        ]
     )
     return (header + "".join(objects) + xref + trailer).encode("latin-1")
 
@@ -739,27 +745,35 @@ def _build_teg_from_post(request: HttpRequest, new_id: int, existing: dict | Non
     pdf_file = request.FILES.get("archivo_pdf")
     laminas_file = request.FILES.get("archivo_laminas")
 
-    archivo_pdf = pdf_file.name if pdf_file else (
-        existing["archivo_pdf"] if existing else f"TEG_{anio}_{new_id:03d}.pdf"
-    )
-    peso_pdf = _format_size(pdf_file.size) if pdf_file else (
-        existing["peso_pdf"] if existing else "10,4 MB"
-    )
-    archivo_laminas = laminas_file.name if laminas_file else (
-        existing["archivo_laminas"] if existing else f"Defensa_{anio}_{new_id:03d}.pdf"
-    )
-    peso_laminas = _format_size(laminas_file.size) if laminas_file else (
-        existing["peso_laminas"] if existing else "5,2 MB"
-    )
+    if pdf_file:
+        archivo_pdf = pdf_file.name
+        peso_pdf = _format_size(pdf_file.size)
+    elif existing:
+        archivo_pdf = existing["archivo_pdf"]
+        peso_pdf = existing["peso_pdf"]
+    else:
+        archivo_pdf = f"TEG_{anio}_{new_id:03d}.pdf"
+        peso_pdf = "10,4 MB"
+
+    if laminas_file:
+        archivo_laminas = laminas_file.name
+        peso_laminas = _format_size(laminas_file.size)
+    elif existing:
+        archivo_laminas = existing["archivo_laminas"]
+        peso_laminas = existing["peso_laminas"]
+    else:
+        archivo_laminas = f"Defensa_{anio}_{new_id:03d}.pdf"
+        peso_laminas = "5,2 MB"
+
+    if existing:
+        signatura = existing["signatura"]
+    else:
+        signatura = f"TEG 001.4 {apellido_inicial}{new_id:03d} {anio}"
 
     return {
         "id": new_id,
         "codigo": existing["codigo"] if existing else f"TEG-{anio}-{new_id:03d}",
-        "signatura": (
-            existing["signatura"]
-            if existing
-            else f"TEG 001.4 {apellido_inicial}{new_id:03d} {anio}"
-        ),
+        "signatura": signatura,
         "anio": anio,
         "fecha_defensa": fecha_defensa,
         "titulo": titulo or "Trabajo Especial de Grado sin título",

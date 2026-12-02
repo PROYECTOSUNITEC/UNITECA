@@ -35,11 +35,8 @@ class CoreWireframesIntegrationTests(TestCase):
 
     def test_authenticated_flow_catalog_detail_upload_and_download(self):
         self.client.force_login(self.user)
-        for url in (
-            reverse("dashboard"),
-            reverse("detalle", args=[1]),
-            reverse("upload"),
-        ):
+        urls = [reverse("dashboard"), reverse("detalle", args=[1]), reverse("upload")]
+        for url in urls:
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, "Valentina Acevedo")
