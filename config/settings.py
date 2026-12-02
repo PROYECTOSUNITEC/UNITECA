@@ -33,6 +33,9 @@ INSTALLED_APPS = [
 
 AUTH_USER_MODEL = "accounts.Usuario"
 
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -63,16 +66,24 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("POSTGRES_DB", "uniteca"),
-        "USER": os.environ.get("POSTGRES_USER", "uniteca"),
-        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "uniteca"),
-        "HOST": os.environ.get("POSTGRES_HOST", "db"),
-        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+if os.environ.get("USE_SQLITE") == "1":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("POSTGRES_DB", "uniteca"),
+            "USER": os.environ.get("POSTGRES_USER", "uniteca"),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "uniteca"),
+            "HOST": os.environ.get("POSTGRES_HOST", "db"),
+            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -100,15 +111,25 @@ REST_FRAMEWORK = {
     ],
 }
 
-# Almacenamiento de archivos (MinIO, compatible con S3)
-STORAGES = {
-    "default": {
-        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
-    },
-    "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
-    },
-}
+# Almacenamiento de archivos (MinIO en producción/Docker, local si USE_SQLITE=1)
+if os.environ.get("USE_SQLITE") == "1":
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
+else:
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
 
 AWS_ACCESS_KEY_ID = os.environ.get("MINIO_ROOT_USER", "uniteca")
 AWS_SECRET_ACCESS_KEY = os.environ.get("MINIO_ROOT_PASSWORD", "uniteca123")
@@ -121,38 +142,27 @@ AWS_S3_FILE_OVERWRITE = False
 AWS_QUERYSTRING_AUTH = True
 AWS_QUERYSTRING_EXPIRE = 3600
 
-
-#sesión
+# Configuración de sesión
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-SESSION_COOKIE_AGE = 28800  #8 Horas
+SESSION_COOKIE_AGE = 28800  # 8 horas
 
+# Configuración del servicio de correo (SMTP en producción / consola en desarrollo)
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", 465))
 
-# CONFIGURACIÓN DEL SERVICIO DE CORREO (SMTP / CONSOLA)
-
-# 1. Leer las variables del .env de forma segura
-EMAIL_HOST = os.environ.get("EMAIL_HOST")
-EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER")
-EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD")
-
-# Ponemos el puerto 465 por defecto que corresponde a TLS
-EMAIL_PORT = int(os.environ.get("EMAIL_PORT", 465)) 
-
-# 2. Configuración dinámica según el entorno (Producción / Desarrollo)
 if not DEBUG:
-    # Producción (Apache)
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS") == "True"
     EMAIL_USE_SSL = os.environ.get("EMAIL_USE_SSL") == "True"
 else:
-    # Desarrollo local
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
     EMAIL_USE_TLS = False
     EMAIL_USE_SSL = False
 
-# 3. ¡REMITENTE POR DEFECTO CRUCIAL PARA GOOGLE!
-# Esto evita que Google rechace el correo por remitente inválido
-DEFAULT_FROM_EMAIL = EMAIL_HOST_USER # Remitente
-SERVER_EMAIL = EMAIL_HOST_USER  # Usado para los correos de error.
-
-# Configuración de recuperación de contraseñas PREGUNTAR
-PASSWORD_RESET_TIMEOUT = 900 # 15 minutos en segundos
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "noreply@uniteca.local"
+)
+SERVER_EMAIL = EMAIL_HOST_USER or "noreply@uniteca.local"
+PASSWORD_RESET_TIMEOUT = 900  # 15 minutos

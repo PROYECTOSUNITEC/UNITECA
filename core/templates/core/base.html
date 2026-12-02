@@ -1,12 +1,10 @@
-{% load static %}
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}UNITECa · Repositorio de Trabajos Especiales de Grado{% endblock %}</title>
-    <link rel="icon" type="image/png" href="{% static 'img/escudo_unitec.png' %}">
+    <link rel="icon" type="image/png" href="{% static 'core/img/escudo_unitec.png' %}">
 
     <script>
         (function () {
@@ -16,19 +14,18 @@
                 if (tema === 'oscuro' || (!tema && prefiereOscuro)) {
                     document.documentElement.classList.add('dark');
                 }
-            } catch (e) { }
+            } catch (e) {}
         })();
         function alternarTema() {
             var oscuro = document.documentElement.classList.toggle('dark');
-            try { localStorage.setItem('uniteca-tema', oscuro ? 'oscuro' : 'claro'); } catch (e) { }
+            try { localStorage.setItem('uniteca-tema', oscuro ? 'oscuro' : 'claro'); } catch (e) {}
         }
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'core/bootstrap-icons/bootstrap-icons.css' %}">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -68,7 +65,6 @@
             --libro: 207 207 207;
             color-scheme: light;
         }
-
         .dark {
             --paper: 15 20 29;
             --sheet: 22 28 40;
@@ -139,15 +135,12 @@
     </style>
     {% block extra_head %}{% endblock %}
 </head>
-
 <body class="flex min-h-screen flex-col">
 
     <!-- Franja institucional -->
     <div class="bg-ink text-paper">
-        <div
-            class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-1.5 font-sans text-[0.66rem] uppercase tracking-[0.18em] lg:px-8">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-1.5 font-sans text-[0.66rem] uppercase tracking-[0.18em] lg:px-8">
             <span>Universidad Tecnológica del Centro</span>
-            <span class="hidden md:inline"></span>
             <span class="font-mono normal-case tracking-normal opacity-80">Caracas, Venezuela</span>
         </div>
     </div>
@@ -157,8 +150,7 @@
         <div class="flex flex-wrap items-end justify-between gap-6">
             <a href="{% url 'dashboard' %}" class="group flex items-center gap-4">
                 <span class="placa-escudo">
-                    <img src="{% static 'img/escudo_unitec.png' %}"
-                        alt="Escudo de la Universidad Tecnológica del Centro" class="h-16 w-auto">
+                    <img src="{% static 'core/img/escudo_unitec.png' %}" alt="Escudo de la Universidad Tecnológica del Centro" class="h-16 w-auto">
                 </span>
                 <span class="block border-l border-rule pl-4">
                     <span class="block font-serif text-[2.6rem] font-medium leading-none tracking-tight">
@@ -172,24 +164,26 @@
 
             <div class="flex items-center gap-5">
                 <div class="text-right">
-                    <p class="versalitas text-lg leading-none">{{ request.user.email }}</p>
-                    <p class="mt-1 font-mono text-[0.68rem] uppercase text-ink-soft">
-                        {% for rol in request.user.roles.all %}
-                        [ {{rol}} ]
-                        {% endfor %}
+                    <p class="versalitas text-lg leading-none">{{ current_user.name|default:"Valentina Acevedo" }}</p>
+                    <div class="mt-1 font-mono text-[0.68rem] uppercase text-ink-soft">
+                        [ {{ current_user.role_label|default:"Personal Académico" }} ]
+                        {% if request.user.is_authenticated %}
                         · <form action="{% url 'logout' %}" method="post" class="inline">
                             {% csrf_token %}
                             <button type="submit" class="enlace normal-case bg-transparent border-none cursor-pointer p-0">salir</button>
                         </form>
-                    </p>
+                        {% else %}
+                        · <a href="{% url 'login' %}" class="enlace normal-case">acceder</a>
+                        {% endif %}
+                    </div>
                 </div>
                 <button type="button" onclick="alternarTema()"
-                    class="flex h-11 items-center gap-2 rounded-[2px] border border-rule px-3 font-sans text-[0.7rem] uppercase tracking-[0.12em] text-ink-soft transition-colors hover:border-ink hover:text-ink"
-                    title="Cambiar entre lectura diurna y nocturna">
+                        class="flex h-11 items-center gap-2 rounded-[2px] border border-rule px-3 font-sans text-[0.7rem] uppercase tracking-[0.12em] text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                        title="Cambiar entre modo claro y modo oscuro">
                     <span class="text-base leading-none dark:hidden">☾</span>
                     <span class="hidden text-base leading-none dark:inline">☀</span>
-                    <span class="hidden sm:inline dark:hidden">Lectura nocturna</span>
-                    <span class="hidden sm:dark:inline">Lectura diurna</span>
+                    <span class="hidden sm:inline dark:hidden">Modo oscuro</span>
+                    <span class="hidden sm:dark:inline">Modo claro</span>
                 </button>
             </div>
         </div>
@@ -198,23 +192,16 @@
 
         <nav class="flex flex-wrap items-center justify-between gap-3 border-b border-rule py-3">
             {% with actual=request.resolver_match.url_name %}
-            <ul
-                class="flex flex-wrap items-center gap-x-8 gap-y-2 font-sans text-[0.78rem] font-medium uppercase tracking-[0.14em]">
+            <ul class="flex flex-wrap items-center gap-x-8 gap-y-2 font-sans text-[0.78rem] font-medium uppercase tracking-[0.14em]">
                 <li>
-                    <a href="{% url 'dashboard' %}"
-                        class="border-b-2 pb-1 transition-colors {% if actual == 'dashboard' %}border-unitec text-ink{% else %}border-transparent text-ink-soft hover:text-ink{% endif %}">Catálogo</a>
-                </li>
-                <li>
-                    <a href="#"
-                        class="border-b-2 pb-1 transition-colors {% if actual == 'detalle' %}border-unitec text-ink{% else %}border-transparent text-ink-soft hover:text-ink{% endif %}">Sala
-                        de lectura</a>
-                </li>
-                <li>
-                    <a href="#"
-                        class="border-b-2 pb-1 transition-colors {% if actual == 'upload' %}border-unitec text-ink{% else %}border-transparent text-ink-soft hover:text-ink{% endif %}">Depositar</a>
+                    <a href="{% url 'dashboard' %}" class="border-b-2 pb-1 transition-colors {% if actual == 'dashboard' or actual == 'detalle' %}border-unitec text-ink{% else %}border-transparent text-ink-soft hover:text-ink{% endif %}">Catálogo</a>
                 </li>
             </ul>
             {% endwith %}
+
+            <a href="{% url 'upload' %}" class="boton-primario py-1.5 px-4 text-[0.72rem]">
+                + Registrar documento
+            </a>
         </nav>
     </header>
 
@@ -223,13 +210,12 @@
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Pie de página institucional (sin colofón) -->
+    <!-- Pie de página institucional -->
     <footer class="mx-auto mt-12 w-full max-w-7xl px-5 pb-10 lg:px-8">
         <div class="regla-doble"></div>
         <div class="flex flex-col items-start justify-between gap-8 pt-8 md:flex-row md:items-center">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-                <img src="{% static 'img/logo_unitec.png' %}" alt="Universidad Tecnológica del Centro"
-                    class="logo-papel h-auto w-56">
+                <img src="{% static 'core/img/logo_unitec.png' %}" alt="Universidad Tecnológica del Centro" class="logo-papel h-auto w-56">
                 <p class="max-w-md text-[0.95rem] leading-relaxed text-ink-soft">
                     Los trabajos depositados en este repositorio son propiedad intelectual de sus autores
                     y de la Universidad Tecnológica del Centro.
@@ -237,32 +223,21 @@
             </div>
             <ul class="flex flex-wrap gap-x-6 gap-y-2 font-sans text-xs uppercase tracking-wider text-ink-soft">
                 <li><a href="{% url 'dashboard' %}" class="hover:text-unitec">Catálogo</a></li>
-                <li><a href="#" class="hover:text-unitec">Sala de lectura</a></li>
-                <li><a href="#" class="hover:text-unitec">Depositar</a></li>
+                <li><a href="{% url 'upload' %}" class="hover:text-unitec">Registrar documento</a></li>
             </ul>
         </div>
     </footer>
 
-
-
-    <!-- Dependencias globales JS -->
-    <script src="js/jquery.min.js"></script>
-    <script src="js/sweetalert2.min.js"></script>
-    
-    <!-- Tu archivo utils.js con validaciones y alertas -->
-    <script src="{% static 'js/utils.js' %}"></script>
-
+    <script src="{% static 'core/js/jquery.min.js' %}"></script>
+    <script src="{% static 'core/js/sweetalert2.min.js' %}"></script>
+    <script src="{% static 'core/js/utils.js' %}"></script>
     <script>
-        // Capturar mensajes de Django para mostrar con SweetAlert2
         {% if messages %}
-        {% for message in messages %}
-            sAlert("{{message.tags|escapejs}}","{{message|escapejs}}")
-        {% endfor %}
+            {% for message in messages %}
+                sAlert("{{ message.tags|escapejs }}", "{{ message|escapejs }}");
+            {% endfor %}
         {% endif %}
     </script>
-
     {% block extra_js %}{% endblock %}
-
 </body>
-
 </html>

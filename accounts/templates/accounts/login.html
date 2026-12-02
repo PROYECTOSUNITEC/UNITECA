@@ -1,26 +1,27 @@
-{% extends "layouts/base_auth.html" %}
+{% extends "core/base_auth.html" %}
 {% load static %}
 
 {% block title %}Acceso · UNITECa{% endblock %}
 
 {% block content %}
-<div class="mx-auto max-w-xl w-full">
-    <div class="border border-rule bg-sheet p-8 sm:p-12 shadow-sm space-y-8">
+<div class="mx-auto w-full space-y-16 py-4">
+
+    <!-- Bloque 1: Formulario centrado de inicio de sesión -->
+    <section class="mx-auto max-w-xl">
         <div class="text-center">
-            <h1 class="font-serif text-3xl font-medium tracking-tight">
-                Acceso institucional
+            <h1 class="font-serif text-4xl font-medium tracking-tight sm:text-5xl">
+                Acceso al repositorio
             </h1>
-            <p class="mt-2 text-base text-ink-soft">
-                Ingrese sus credenciales para acceder al repositorio.
+            <p class="mt-3 text-lg text-ink-soft">
+                Ingrese sus credenciales institucionales para consultar el catálogo de Trabajos Especiales de Grado.
             </p>
         </div>
 
-        <form id="formLogin" class="space-y-6" autocomplete="off">
+        <form id="formLogin" class="mt-8 border border-rule bg-sheet p-8 sm:p-10 space-y-6" autocomplete="off">
             {% csrf_token %}
-            
+
             <div>
                 <label for="email" class="rotulo block">Correo institucional</label>
-                <!-- Usamos .soloemail para que utils.js aplique las restricciones -->
                 <input id="email" name="email" type="email" required
                        placeholder="usuario@unitec.edu.ve"
                        class="campo mt-1 soloemail">
@@ -38,7 +39,8 @@
                            placeholder="••••••••"
                            class="campo password pr-10">
                     <button type="button" data-target="password"
-                            class="togglePassword absolute inset-y-0 right-0 flex items-center px-3 text-ink-soft hover:text-ink">
+                            class="togglePassword absolute inset-y-0 right-0 flex items-center px-3 text-ink-soft hover:text-ink"
+                            aria-label="Mostrar u ocultar contraseña">
                         <i class="bi bi-eye"></i>
                     </button>
                 </div>
@@ -49,12 +51,56 @@
                     Iniciar sesión
                 </button>
                 <p class="text-center font-sans text-xs uppercase tracking-wider text-ink-soft">
-                    ¿Aún no tiene cuenta? 
+                    ¿Aún no tiene cuenta?
                     <a href="{% url 'register' %}" class="enlace normal-case font-serif text-base">Solicitar registro</a>
                 </p>
             </div>
         </form>
-    </div>
+    </section>
+
+    <!-- Bloque 2: Perfiles y permisos desgranados en tres tarjetas separadas -->
+    <section class="border-t border-rule pt-12">
+        <div class="max-w-2xl">
+            <p class="rotulo">Niveles de acceso</p>
+            <h2 class="mt-1 font-serif text-3xl font-medium">
+                Segmentación de permisos por rol
+            </h2>
+            <p class="mt-2 text-base text-ink-soft">
+                Cada cuenta tiene asignados los permisos correspondientes a su función dentro de la universidad.
+            </p>
+        </div>
+
+        <div class="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
+            {% for role in role_matrix %}
+            <div class="flex flex-col justify-between border border-rule bg-sheet p-6">
+                <div>
+                    <div class="flex items-baseline justify-between border-b border-rule pb-3">
+                        <h3 class="font-serif text-2xl font-medium">{{ role.name }}</h3>
+                        <span class="font-mono text-xs text-unitec">0{{ forloop.counter }}</span>
+                    </div>
+
+                    <p class="mt-4 text-base leading-relaxed text-ink-soft">
+                        {{ role.summary }}
+                    </p>
+
+                    <ul class="mt-5 space-y-2 text-sm text-ink">
+                        {% for perm in role.permissions %}
+                        <li class="flex items-center gap-2">
+                            <span class="text-unitec">·</span>
+                            <span>{{ perm }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <p class="mt-6 border-t border-rule pt-3 font-mono text-xs text-ink-soft">
+                    {{ role.restriction }}
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
 </div>
 {% endblock %}
 
@@ -71,8 +117,7 @@
         btnSubmit.textContent = 'Verificando...';
 
         try {
-            // Usando tu función getCookie('csrftoken') que ya está en utils.js
-            const response = await fetch('/api/accounts/login/', {
+            const response = await fetch('{% url "api_login" %}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -90,9 +135,12 @@
                 sAlert('alert-success', 'Bienvenido al repositorio UNITECa.');
                 setTimeout(() => {
                     window.location.href = "{% url 'dashboard' %}";
-                }, 1500);
+                }, 1000);
             } else {
-                sAlert('alert-danger', data.detail || 'Verifique su correo institucional y contraseña.');
+                const msg = data.non_field_errors
+                    ? data.non_field_errors.join(' ')
+                    : (data.detail || 'Verifique su correo institucional y contraseña.');
+                sAlert('alert-danger', msg);
             }
         } catch (error) {
             sAlert('alert-danger', 'No se pudo contactar con el servidor de autenticación.');
