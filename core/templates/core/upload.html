@@ -1,36 +1,38 @@
 {% extends "core/base.html" %}
 {% load static %}
 
-{% block title %}Depositar TEG · UNITECa{% endblock %}
+{% block title %}{% if editing_teg %}Editar documento{% else %}Registrar documento{% endif %} · UNITECa{% endblock %}
 
 {% block content %}
 <div class="mx-auto max-w-4xl space-y-10">
 
-    <!-- Encabezado despejado (sin la línea de Coordinación...) -->
+    <!-- Encabezado -->
     <div class="flex flex-wrap items-end justify-between gap-6 border-b border-rule pb-6">
         <div>
             <h1 class="font-serif text-4xl font-medium leading-tight sm:text-5xl">
-                Registro de Trabajo Especial de Grado
+                {% if editing_teg %}
+                    Editar Trabajo Especial de Grado
+                {% else %}
+                    Registro de Trabajo Especial de Grado
+                {% endif %}
             </h1>
             <p class="mt-2 max-w-2xl text-lg text-ink-soft">
                 Complete los metadatos del trabajo y adjunte por separado el documento PDF principal
                 y las láminas de la defensa.
             </p>
         </div>
-        <a href="{% url 'dashboard' %}" class="boton-secundario">← Volver al catálogo</a>
+        {% if editing_teg %}
+            <a href="{% url 'detalle' editing_teg.id %}" class="boton-secundario">← Volver al documento</a>
+        {% else %}
+            <a href="{% url 'dashboard' %}" class="boton-secundario">← Volver al catálogo</a>
+        {% endif %}
     </div>
-
-    {% if upload_success %}
-    <div class="border-l-4 border-unitec bg-sheet p-5">
-        <p class="rotulo text-unitec">Registro completado</p>
-        <p class="mt-1 font-serif text-xl">
-            El trabajo «<em>{{ submitted_title }}</em>» ha sido registrado correctamente.
-        </p>
-    </div>
-    {% endif %}
 
     <!-- Formulario estructurado de metadatos y carga de archivos -->
-    <form method="post" action="{% url 'upload' %}" enctype="multipart/form-data" class="space-y-10">
+    <form method="post"
+          action="{% if editing_teg %}{% url 'editar_teg' editing_teg.id %}{% else %}{% url 'upload' %}{% endif %}"
+          enctype="multipart/form-data"
+          class="space-y-10">
         {% csrf_token %}
 
         <!-- Bloque 1: Metadatos del TEG -->
@@ -43,6 +45,7 @@
                 <div>
                     <label for="titulo" class="rotulo block">Título del Trabajo Especial de Grado *</label>
                     <input id="titulo" name="titulo" type="text" required
+                           value="{{ editing_teg.titulo|default:'' }}"
                            placeholder="Ej. Sistema de detección temprana de fallas en transformadores de potencia"
                            class="campo mt-1">
                 </div>
@@ -51,6 +54,7 @@
                     <div>
                         <label for="autor" class="rotulo block">Autor(es) *</label>
                         <input id="autor" name="autor" type="text" required
+                               value="{{ editing_teg.autor|default:'' }}"
                                placeholder="Nombres y apellidos completos"
                                class="campo mt-1">
                     </div>
@@ -58,6 +62,7 @@
                     <div>
                         <label for="tutor" class="rotulo block">Tutor académico *</label>
                         <input id="tutor" name="tutor" type="text" required
+                               value="{{ editing_teg.tutor|default:'' }}"
                                placeholder="Ej. Dra. Valentina Acevedo"
                                class="campo mt-1">
                     </div>
@@ -70,7 +75,10 @@
                             {% for grupo in carreras_grupos %}
                             <optgroup label="{{ grupo.grupo }}" class="bg-sheet text-ink">
                                 {% for c in grupo.carreras %}
-                                <option value="{{ c.nombre }}" class="bg-sheet text-ink">{{ c.nombre }}</option>
+                                <option value="{{ c.nombre }}" class="bg-sheet text-ink"
+                                        {% if editing_teg and editing_teg.carrera == c.nombre %}selected{% endif %}>
+                                    {{ c.nombre }}
+                                </option>
                                 {% endfor %}
                             </optgroup>
                             {% endfor %}
@@ -80,6 +88,7 @@
                     <div class="sm:col-span-3">
                         <label for="linea" class="rotulo block">Línea de investigación *</label>
                         <input id="linea" name="linea" type="text" required
+                               value="{{ editing_teg.linea|default:'' }}"
                                placeholder="Ej. Sistemas de potencia"
                                class="campo mt-1 text-base">
                     </div>
@@ -87,7 +96,7 @@
                     <div class="sm:col-span-3">
                         <label for="fecha_defensa" class="rotulo block">Fecha de defensa *</label>
                         <input id="fecha_defensa" name="fecha_defensa" type="date" required
-                               value="2026-10-29"
+                               value="{{ editing_teg.fecha_iso|default:'2026-11-19' }}"
                                class="campo mt-1 font-mono text-sm">
                     </div>
                 </div>
@@ -95,6 +104,7 @@
                 <div>
                     <label for="palabras_clave" class="rotulo block">Palabras clave (separadas por coma) *</label>
                     <input id="palabras_clave" name="palabras_clave" type="text" required
+                           value="{{ editing_teg.claves_texto|default:'' }}"
                            placeholder="Ej. aprendizaje profundo, transformadores, mantenimiento predictivo"
                            class="campo mt-1">
                 </div>
@@ -103,7 +113,7 @@
                     <label for="resumen" class="rotulo mb-2 block">Resumen *</label>
                     <textarea id="resumen" name="resumen" rows="4" required
                               placeholder="Síntesis del problema, metodología empleada y principales resultados..."
-                              class="campo-caja leading-relaxed"></textarea>
+                              class="campo-caja leading-relaxed">{{ editing_teg.resumen|default:'' }}</textarea>
                 </div>
             </div>
         </section>
@@ -117,7 +127,8 @@
             <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
 
                 <!-- Área Drag & Drop 1: Documento PDF principal del TEG -->
-                <div class="flex flex-col justify-between border-2 border-dashed border-ink/40 bg-sheet p-6 text-center transition-colors hover:border-unitec">
+                <div class="drop-zone flex flex-col justify-between border-2 border-dashed border-ink/40 bg-sheet p-6 text-center transition-colors hover:border-unitec"
+                     data-input="archivo_pdf" data-status="status_pdf">
                     <div class="space-y-2">
                         <span class="rotulo text-unitec">Archivo 01 · Tomo principal</span>
                         <h3 class="font-serif text-xl font-medium">
@@ -125,6 +136,9 @@
                         </h3>
                         <p class="text-sm italic text-ink-soft">
                             Arrastre y suelte el documento completo en formato PDF o selecciónelo desde su equipo.
+                        </p>
+                        <p id="status_pdf" class="mt-2 font-mono text-xs text-unitec">
+                            {% if editing_teg %}Actual: {{ editing_teg.archivo_pdf }} ({{ editing_teg.peso_pdf }}){% endif %}
                         </p>
                     </div>
 
@@ -138,7 +152,8 @@
                 </div>
 
                 <!-- Área Drag & Drop 2: Láminas de presentación de la defensa -->
-                <div class="flex flex-col justify-between border-2 border-dashed border-ink/40 bg-sheet p-6 text-center transition-colors hover:border-unitec">
+                <div class="drop-zone flex flex-col justify-between border-2 border-dashed border-ink/40 bg-sheet p-6 text-center transition-colors hover:border-unitec"
+                     data-input="archivo_laminas" data-status="status_laminas">
                     <div class="space-y-2">
                         <span class="rotulo text-lacre">Archivo 02 · Defensa</span>
                         <h3 class="font-serif text-xl font-medium">
@@ -146,6 +161,9 @@
                         </h3>
                         <p class="text-sm italic text-ink-soft">
                             Arrastre y suelte la presentación utilizada en la defensa (PDF o PPTX).
+                        </p>
+                        <p id="status_laminas" class="mt-2 font-mono text-xs text-lacre">
+                            {% if editing_teg %}Actual: {{ editing_teg.archivo_laminas }} ({{ editing_teg.peso_laminas }}){% endif %}
                         </p>
                     </div>
 
@@ -162,9 +180,56 @@
 
         <!-- Acciones finales -->
         <div class="flex items-center justify-end gap-3 border-t border-rule pt-6">
-            <a href="{% url 'dashboard' %}" class="boton-secundario">Cancelar</a>
-            <button type="submit" class="boton-primario px-6 py-3">Guardar y publicar TEG</button>
+            {% if editing_teg %}
+                <a href="{% url 'detalle' editing_teg.id %}" class="boton-secundario">Cancelar</a>
+                <button type="submit" class="boton-primario px-6 py-3">Guardar cambios</button>
+            {% else %}
+                <a href="{% url 'dashboard' %}" class="boton-secundario">Cancelar</a>
+                <button type="submit" class="boton-primario px-6 py-3">Registrar y ver documento</button>
+            {% endif %}
         </div>
     </form>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        function formatBytes(bytes) {
+            if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+            return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+        }
+
+        document.querySelectorAll('.drop-zone').forEach(function (zone) {
+            var input = document.getElementById(zone.getAttribute('data-input'));
+            var status = document.getElementById(zone.getAttribute('data-status'));
+
+            function actualizarEstado(files) {
+                if (files && files.length > 0) {
+                    status.textContent = '✓ ' + files[0].name + ' (' + formatBytes(files[0].size) + ')';
+                }
+            }
+
+            input.addEventListener('change', function () {
+                actualizarEstado(input.files);
+            });
+
+            zone.addEventListener('dragover', function (e) {
+                e.preventDefault();
+                zone.classList.add('border-unitec');
+            });
+            zone.addEventListener('dragleave', function () {
+                zone.classList.remove('border-unitec');
+            });
+            zone.addEventListener('drop', function (e) {
+                e.preventDefault();
+                zone.classList.remove('border-unitec');
+                if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+                    input.files = e.dataTransfer.files;
+                    actualizarEstado(e.dataTransfer.files);
+                }
+            });
+        });
+    })();
+</script>
 {% endblock %}

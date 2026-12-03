@@ -8,14 +8,19 @@
 
     <!-- Cabecera despejada y barra de búsqueda central -->
     <section class="border-b border-rule pb-10">
-        <div class="max-w-3xl">
-            <h1 class="font-serif text-4xl font-medium leading-tight tracking-tight sm:text-5xl">
-                Catálogo de Trabajos Especiales de Grado
-            </h1>
-            <p class="mt-3 text-lg leading-relaxed text-ink-soft">
-                Consulte las investigaciones de pregrado y carreras técnicas presentadas en la
-                Universidad Tecnológica del Centro.
-            </p>
+        <div class="flex flex-wrap items-end justify-between gap-6">
+            <div class="max-w-3xl">
+                <h1 class="font-serif text-4xl font-medium leading-tight tracking-tight sm:text-5xl">
+                    Catálogo de Trabajos Especiales de Grado
+                </h1>
+                <p class="mt-3 text-lg leading-relaxed text-ink-soft">
+                    Consulte las investigaciones de pregrado y carreras técnicas presentadas en la
+                    Universidad Tecnológica del Centro.
+                </p>
+            </div>
+            <a href="{% url 'upload' %}" class="boton-primario py-3 px-6">
+                + Registrar documento
+            </a>
         </div>
 
         <!-- Barra de búsqueda central -->
@@ -201,7 +206,7 @@
                                     {% if teg.mencion %} · <strong class="text-lacre">Mención {{ teg.mencion }}</strong>{% endif %}
                                 </span>
                                 <a href="{% url 'detalle' teg.id %}" class="boton-secundario py-1.5 px-3.5 text-[0.7rem]">
-                                    Ver trabajo →
+                                    Ver documento →
                                 </a>
                             </div>
                         </div>

@@ -33,6 +33,9 @@ INSTALLED_APPS = [
 
 AUTH_USER_MODEL = "accounts.Usuario"
 
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -138,3 +141,27 @@ AWS_DEFAULT_ACL = None
 AWS_S3_FILE_OVERWRITE = False
 AWS_QUERYSTRING_AUTH = True
 AWS_QUERYSTRING_EXPIRE = 3600
+
+# Configuración de sesión
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_AGE = 28800  # 8 horas
+
+# Configuración del servicio de correo (SMTP en producción / consola en desarrollo)
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", 465))
+
+if not DEBUG:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS") == "True"
+    EMAIL_USE_SSL = os.environ.get("EMAIL_USE_SSL") == "True"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    EMAIL_USE_TLS = False
+    EMAIL_USE_SSL = False
+
+_FALLBACK_EMAIL = EMAIL_HOST_USER or "noreply@uniteca.local"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", _FALLBACK_EMAIL)
+SERVER_EMAIL = EMAIL_HOST_USER or "noreply@uniteca.local"
+PASSWORD_RESET_TIMEOUT = 900  # 15 minutos
