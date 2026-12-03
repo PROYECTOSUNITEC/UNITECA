@@ -14,8 +14,8 @@
                     Catálogo de Trabajos Especiales de Grado
                 </h1>
                 <p class="mt-3 text-lg leading-relaxed text-ink-soft">
-                    Consulte las investigaciones de pregrado y carreras técnicas presentadas en la
-                    Universidad Tecnológica del Centro.
+                    Consulte las investigaciones académicas y trabajos especiales de grado registrados
+                    en el repositorio digital de la Universidad Tecnológica del Centro.
                 </p>
             </div>
             {% if current_user.can_manage %}
@@ -25,25 +25,20 @@
             {% endif %}
         </div>
 
-        <!-- Barra de búsqueda central -->
+        <!-- Barra de búsqueda full-text sobre documento_vector -->
         <form method="get" action="{% url 'dashboard' %}" class="mt-8 border border-rule bg-sheet p-3 sm:p-4">
+            <input type="hidden" name="categoria" value="{{ filters.categoria }}">
+            <input type="hidden" name="linea" value="{{ filters.linea }}">
+            <input type="hidden" name="desde" value="{{ filters.desde }}">
+            <input type="hidden" name="hasta" value="{{ filters.hasta }}">
+            {% if current_user.can_manage %}
+            <input type="hidden" name="estado" value="{{ filters.estado }}">
+            {% endif %}
             <div class="flex flex-col gap-3 md:flex-row md:items-center">
-                <div class="md:w-48 md:border-r md:border-rule md:pr-3">
-                    <label for="campo_busqueda" class="rotulo block">Buscar en</label>
-                    <select id="campo_busqueda" name="campo"
-                            class="mt-0.5 w-full cursor-pointer bg-transparent font-sans text-sm font-medium text-ink focus:outline-none">
-                        {% for clave, etiqueta in campos %}
-                        <option value="{{ clave }}" class="bg-sheet text-ink" {% if filters.campo == clave %}selected{% endif %}>
-                            {{ etiqueta }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
                 <div class="flex-1">
-                    <label for="q_input" class="rotulo block">Término, autor o signatura</label>
+                    <label for="q_input" class="rotulo block">Búsqueda de texto completo (título, resumen o palabras clave)</label>
                     <input id="q_input" type="search" name="q" value="{{ filters.q }}"
-                           placeholder="Escriba el título, autor o tema que desea consultar..."
+                           placeholder="Ej. aprendizaje profundo, ciberseguridad, arquitectura web..."
                            class="mt-0.5 w-full bg-transparent font-serif text-xl text-ink placeholder:italic placeholder:text-ink-soft/60 focus:outline-none">
                 </div>
 
@@ -60,11 +55,10 @@
     <!-- Cuerpo: Panel lateral de filtros + Fichas del catálogo -->
     <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
 
-        <!-- Panel lateral (Sidebar) de filtrado por metadatos -->
+        <!-- Panel lateral (Sidebar) de filtrado real -->
         <aside class="lg:col-span-3">
             <form method="get" action="{% url 'dashboard' %}" class="space-y-6 border-t-2 border-ink pt-5">
                 <input type="hidden" name="q" value="{{ filters.q }}">
-                <input type="hidden" name="campo" value="{{ filters.campo }}">
 
                 <div class="flex items-baseline justify-between">
                     <h2 class="versalitas text-xl font-semibold">Filtrar catálogo</h2>
@@ -73,58 +67,65 @@
                     {% endif %}
                 </div>
 
-                <!-- Filtro: Carrera agrupada por Ingenierías, Licenciaturas y TSU -->
+                <!-- Filtro: Categoría -->
                 <div class="border-t border-rule pt-4">
-                    <label for="carrera_select" class="rotulo mb-2 block">Carrera</label>
-                    <select id="carrera_select" name="carrera" class="campo-caja py-2 font-sans text-sm">
-                        <option value="">Todas las carreras</option>
-                        {% for grupo in carreras_grupos %}
-                        <optgroup label="{{ grupo.grupo }}">
-                            {% for c in grupo.carreras %}
-                            <option value="{{ c.nombre }}" {% if filters.carrera == c.nombre %}selected{% endif %}>
-                                {{ c.nombre }}
-                            </option>
-                            {% endfor %}
-                        </optgroup>
+                    <label for="categoria_select" class="rotulo mb-2 block">Categoría</label>
+                    <select id="categoria_select" name="categoria" class="campo-caja py-2 font-sans text-sm">
+                        <option value="">Todas las categorías</option>
+                        {% for cat in categorias %}
+                        <option value="{{ cat.id }}" {% if filters.categoria == cat.id|stringformat:"s" %}selected{% endif %}>
+                            {{ cat.nombre }}
+                        </option>
                         {% endfor %}
                     </select>
                 </div>
 
-                <!-- Filtro: Rango de fechas -->
+                <!-- Filtro: Línea de investigación -->
                 <div class="border-t border-rule pt-4">
-                    <p class="rotulo mb-2.5">Año de defensa</p>
+                    <label for="linea_select" class="rotulo mb-2 block">Línea de investigación</label>
+                    <select id="linea_select" name="linea" class="campo-caja py-2 font-sans text-sm">
+                        <option value="">Todas las líneas</option>
+                        {% for lin in lineas %}
+                        <option value="{{ lin.id }}" {% if filters.linea == lin.id|stringformat:"s" %}selected{% endif %}>
+                            {{ lin.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filtro: Rango de años -->
+                <div class="border-t border-rule pt-4">
+                    <p class="rotulo mb-2.5">Año de publicación</p>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label for="desde" class="block font-mono text-[0.68rem] uppercase text-ink-soft">Desde</label>
-                            <input id="desde" type="number" name="desde" min="2015" max="2026"
+                            <input id="desde" type="number" name="desde" min="1900" max="{{ current_year }}"
                                    value="{{ filters.desde }}" placeholder="{{ anio_min }}"
                                    class="campo-caja mt-1 py-1.5 font-mono text-sm">
                         </div>
                         <div>
                             <label for="hasta" class="block font-mono text-[0.68rem] uppercase text-ink-soft">Hasta</label>
-                            <input id="hasta" type="number" name="hasta" min="2015" max="2026"
+                            <input id="hasta" type="number" name="hasta" min="1900" max="{{ current_year }}"
                                    value="{{ filters.hasta }}" placeholder="{{ anio_max }}"
                                    class="campo-caja mt-1 py-1.5 font-mono text-sm">
                         </div>
                     </div>
                 </div>
 
-                <!-- Filtro: Autor -->
+                <!-- Filtro: Estado (visible solo para gestores) -->
+                {% if current_user.can_manage %}
                 <div class="border-t border-rule pt-4">
-                    <label for="autor" class="rotulo mb-2 block">Autor</label>
-                    <input id="autor" type="text" name="autor" value="{{ filters.autor }}"
-                           placeholder="Nombre o apellido..."
-                           class="campo-caja py-1.5">
+                    <label for="estado_select" class="rotulo mb-2 block">Estado</label>
+                    <select id="estado_select" name="estado" class="campo-caja py-2 font-sans text-sm">
+                        <option value="">Todos los estados</option>
+                        {% for clave, etiqueta in estados %}
+                        <option value="{{ clave }}" {% if filters.estado == clave %}selected{% endif %}>
+                            {{ etiqueta }}
+                        </option>
+                        {% endfor %}
+                    </select>
                 </div>
-
-                <!-- Filtro: Mención -->
-                <div class="border-t border-rule pt-4">
-                    <label class="flex cursor-pointer items-center gap-2.5 text-[0.95rem]">
-                        <input type="checkbox" name="mencion" value="1" {% if filters.mencion %}checked{% endif %}
-                               class="h-3.5 w-3.5 rounded-[1px] border-rule bg-sheet text-unitec focus:ring-0">
-                        <span>Solo trabajos con mención</span>
-                    </label>
-                </div>
+                {% endif %}
 
                 <!-- Orden -->
                 <div class="border-t border-rule pt-4">
@@ -146,21 +147,25 @@
             <!-- Cabecera de resultados -->
             <div class="flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-3">
                 <p class="text-base text-ink-soft">
-                    Mostrando <strong class="font-semibold text-ink">{{ tegs|length }}</strong> de {{ total_tegs }} trabajos
+                    Mostrando <strong class="font-semibold text-ink">{{ tegs|length }}</strong> de {{ total_resultados }} resultados
+                    {% if total_tegs != total_resultados %}(de {{ total_tegs }} visibles){% endif %}
                     {% if filters.q %}para «<em class="text-unitec">{{ filters.q }}</em>»{% endif %}
                 </p>
+                <span class="font-mono text-xs text-ink-soft">
+                    {{ total_lecturas }} consultas acumuladas
+                </span>
             </div>
 
-            <!-- Lista de tarjetas TEG -->
+            <!-- Lista de tarjetas -->
             <div class="space-y-6">
                 {% for teg in tegs %}
                 <article class="border border-rule bg-sheet p-6 sm:p-7 transition-colors hover:border-ink">
                     <div class="flex flex-col gap-6 sm:flex-row">
 
-                        <!-- Miniatura de portada con lomo de color según carrera -->
+                        <!-- Miniatura de portada con lomo de color -->
                         <a href="{% url 'detalle' teg.id %}"
                            class="group hidden sm:flex h-44 w-32 shrink-0 border border-rule bg-paper shadow-sm overflow-hidden">
-                            <span class="w-2 shrink-0" style="background-color: {{ teg.carrera_color }};"></span>
+                            <span class="w-2 shrink-0" style="background-color: {{ teg.color_acento }};"></span>
                             <span class="flex flex-1 flex-col justify-between p-3 text-left">
                                 <span>
                                     <span class="block font-sans text-[0.5rem] font-semibold uppercase tracking-[0.14em] text-ink-soft">
@@ -180,10 +185,17 @@
                         <div class="flex-1 min-w-0">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="font-sans text-xs font-semibold uppercase tracking-[0.12em]"
-                                      style="color: {{ teg.carrera_color }};">
-                                    {{ teg.carrera }}
+                                      style="color: {{ teg.color_acento }};">
+                                    {{ teg.categoria }} · {{ teg.linea }}
                                 </span>
-                                <span class="font-mono text-xs text-ink-soft">{{ teg.anio }}</span>
+                                <div class="flex items-center gap-2">
+                                    {% if current_user.can_manage %}
+                                    <span class="border border-rule bg-paper px-2 py-0.5 font-mono text-[0.65rem] uppercase tracking-wider {% if teg.estado == 'publicado' %}text-unitec border-unitec/40{% elif teg.estado == 'archivado' %}text-lacre border-lacre/40{% else %}text-ink-soft{% endif %}">
+                                        {{ teg.estado_display }}
+                                    </span>
+                                    {% endif %}
+                                    <span class="font-mono text-xs text-ink-soft">{{ teg.anio }}</span>
+                                </div>
                             </div>
 
                             <h3 class="mt-1.5 font-serif text-2xl font-medium leading-snug">
@@ -193,9 +205,9 @@
                             </h3>
 
                             <p class="mt-2 text-base">
-                                <span class="versalitas font-medium">{{ teg.autor }}</span>
+                                <span class="versalitas font-medium">{{ teg.autores_texto }}</span>
                                 <span class="mx-2 text-ink-soft">·</span>
-                                <span class="italic text-ink-soft">Tutor: {{ teg.tutor }}</span>
+                                <span class="italic text-ink-soft">{{ teg.institucion }}</span>
                             </p>
 
                             <p class="mt-2.5 text-[0.98rem] leading-relaxed text-ink-soft line-clamp-2">
@@ -203,10 +215,12 @@
                             </p>
 
                             <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-3">
-                                <span class="font-mono text-xs text-ink-soft">
-                                    {{ teg.paginas }} pp. · {{ teg.laminas }} láminas
-                                    {% if teg.mencion %} · <strong class="text-lacre">Mención {{ teg.mencion }}</strong>{% endif %}
-                                </span>
+                                <div class="flex flex-wrap items-center gap-2 font-mono text-xs text-ink-soft">
+                                    <span>{{ teg.vistas }} consultas</span>
+                                    {% for kw in teg.palabras_clave|slice:":4" %}
+                                    <span class="border border-rule bg-paper px-1.5 py-0.5 text-[0.65rem]">{{ kw }}</span>
+                                    {% endfor %}
+                                </div>
                                 <a href="{% url 'detalle' teg.id %}" class="boton-secundario py-1.5 px-3.5 text-[0.7rem]">
                                     Ver documento →
                                 </a>
@@ -218,12 +232,41 @@
                 <div class="border border-rule bg-sheet p-12 text-center">
                     <p class="versalitas text-2xl">Sin resultados</p>
                     <p class="mt-2 text-ink-soft">
-                        No se encontraron Trabajos Especiales de Grado con los filtros seleccionados.
+                        No se encontraron documentos disponibles con los criterios indicados.
                     </p>
-                    <a href="{% url 'dashboard' %}" class="boton-primario mt-5">Ver todo el catálogo</a>
+                    <div class="mt-5 flex flex-wrap justify-center gap-3">
+                        {% if hay_filtros %}
+                        <a href="{% url 'dashboard' %}" class="boton-primario">Ver todo el catálogo</a>
+                        {% elif current_user.can_manage %}
+                        <a href="{% url 'upload' %}" class="boton-primario">+ Registrar primer documento</a>
+                        {% endif %}
+                    </div>
                 </div>
                 {% endfor %}
             </div>
+
+            <!-- Paginación -->
+            {% if page_obj.paginator.num_pages > 1 %}
+            <nav aria-label="Paginación del catálogo" class="flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-6">
+                <span class="font-mono text-xs text-ink-soft">
+                    Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                </span>
+                <div class="flex items-center gap-2">
+                    {% if page_obj.has_previous %}
+                    <a href="?{% if query_without_page %}{{ query_without_page }}&{% endif %}page={{ page_obj.previous_page_number }}"
+                       class="boton-secundario py-1.5 px-3 text-xs">
+                        ← Anterior
+                    </a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                    <a href="?{% if query_without_page %}{{ query_without_page }}&{% endif %}page={{ page_obj.next_page_number }}"
+                       class="boton-secundario py-1.5 px-3 text-xs">
+                        Siguiente →
+                    </a>
+                    {% endif %}
+                </div>
+            </nav>
+            {% endif %}
         </section>
     </div>
 </div>

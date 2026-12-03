@@ -1,7 +1,7 @@
 {% extends "core/base.html" %}
 {% load static %}
 
-{% block title %}{% if editing_teg %}Editar documento{% else %}Registrar documento{% endif %} · UNITECa{% endblock %}
+{% block title %}{% if editing_doc %}Editar documento{% else %}Registrar documento{% endif %} · UNITECa{% endblock %}
 
 {% block content %}
 <div class="mx-auto max-w-4xl space-y-10">
@@ -10,32 +10,37 @@
     <div class="flex flex-wrap items-end justify-between gap-6 border-b border-rule pb-6">
         <div>
             <h1 class="font-serif text-4xl font-medium leading-tight sm:text-5xl">
-                {% if editing_teg %}
-                    Editar Trabajo Especial de Grado
+                {% if editing_doc %}
+                    Editar Documento Académico
                 {% else %}
-                    Registro de Trabajo Especial de Grado
+                    Registro de Documento Académico
                 {% endif %}
             </h1>
             <p class="mt-2 max-w-2xl text-lg text-ink-soft">
-                Complete los metadatos del trabajo y adjunte por separado el documento PDF principal
-                y las láminas de la defensa.
+                Complete los metadatos bibliográficos y adjunte el archivo PDF validado para su
+                almacenamiento en el repositorio institucional.
             </p>
         </div>
-        {% if editing_teg %}
-            <a href="{% url 'detalle' editing_teg.id %}" class="boton-secundario">← Volver al documento</a>
+        {% if editing_doc %}
+            <a href="{% url 'detalle' editing_doc.id %}" class="boton-secundario">← Volver al documento</a>
         {% else %}
             <a href="{% url 'dashboard' %}" class="boton-secundario">← Volver al catálogo</a>
         {% endif %}
     </div>
 
-    <!-- Formulario estructurado de metadatos y carga de archivos -->
     <form method="post"
-          action="{% if editing_teg %}{% url 'editar_teg' editing_teg.id %}{% else %}{% url 'upload' %}{% endif %}"
+          action="{% if editing_doc %}{% url 'editar_teg' editing_doc.id %}{% else %}{% url 'upload' %}{% endif %}"
           enctype="multipart/form-data"
           class="space-y-10">
         {% csrf_token %}
 
-        <!-- Bloque 1: Metadatos del TEG -->
+        {% if form.non_field_errors %}
+        <div class="border border-lacre bg-sheet p-4 text-sm text-lacre">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <!-- Bloque 1: Metadatos del documento -->
         <section class="border border-rule bg-sheet p-6 sm:p-8 space-y-6">
             <h2 class="font-serif text-2xl font-medium border-b border-rule pb-3">
                 1. Información bibliográfica
@@ -43,145 +48,165 @@
 
             <div class="space-y-6">
                 <div>
-                    <label for="titulo" class="rotulo block">Título del Trabajo Especial de Grado *</label>
-                    <input id="titulo" name="titulo" type="text" required
-                           value="{{ editing_teg.titulo|default:'' }}"
+                    <label for="id_titulo" class="rotulo block">Título del documento *</label>
+                    <input id="id_titulo" name="titulo" type="text" required maxlength="255"
+                           value="{{ form.titulo.value|default_if_none:'' }}"
                            placeholder="Ej. Sistema de detección temprana de fallas en transformadores de potencia"
                            class="campo mt-1">
+                    {% if form.titulo.errors %}
+                    <p class="mt-1 text-sm text-lacre">{{ form.titulo.errors|join:", " }}</p>
+                    {% endif %}
                 </div>
 
                 <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                     <div>
-                        <label for="autor" class="rotulo block">Autor(es) *</label>
-                        <input id="autor" name="autor" type="text" required
-                               value="{{ editing_teg.autor|default:'' }}"
-                               placeholder="Nombres y apellidos completos"
-                               class="campo mt-1">
+                        <label for="id_categoria" class="rotulo block">Categoría *</label>
+                        <select id="id_categoria" name="categoria" required class="campo mt-1 cursor-pointer text-base">
+                            <option value="" class="bg-sheet text-ink">Seleccione una categoría</option>
+                            {% for cat in form.fields.categoria.queryset %}
+                            <option value="{{ cat.pk }}" class="bg-sheet text-ink"
+                                    {% if form.categoria.value|stringformat:"s" == cat.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ cat.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        {% if form.categoria.errors %}
+                        <p class="mt-1 text-sm text-lacre">{{ form.categoria.errors|join:", " }}</p>
+                        {% endif %}
                     </div>
 
                     <div>
-                        <label for="tutor" class="rotulo block">Tutor académico *</label>
-                        <input id="tutor" name="tutor" type="text" required
-                               value="{{ editing_teg.tutor|default:'' }}"
-                               placeholder="Ej. Dra. Valentina Acevedo"
-                               class="campo mt-1">
+                        <label for="id_linea" class="rotulo block">Línea de investigación *</label>
+                        <select id="id_linea" name="linea" required class="campo mt-1 cursor-pointer text-base">
+                            <option value="" class="bg-sheet text-ink">Seleccione una línea</option>
+                            {% for lin in form.fields.linea.queryset %}
+                            <option value="{{ lin.pk }}" class="bg-sheet text-ink"
+                                    {% if form.linea.value|stringformat:"s" == lin.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ lin.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        {% if form.linea.errors %}
+                        <p class="mt-1 text-sm text-lacre">{{ form.linea.errors|join:", " }}</p>
+                        {% endif %}
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 gap-6 sm:grid-cols-12">
                     <div class="sm:col-span-6">
-                        <label for="carrera" class="rotulo block">Carrera *</label>
-                        <select id="carrera" name="carrera" required class="campo mt-1 cursor-pointer text-base">
-                            {% for grupo in carreras_grupos %}
-                            <optgroup label="{{ grupo.grupo }}" class="bg-sheet text-ink">
-                                {% for c in grupo.carreras %}
-                                <option value="{{ c.nombre }}" class="bg-sheet text-ink"
-                                        {% if editing_teg and editing_teg.carrera == c.nombre %}selected{% endif %}>
-                                    {{ c.nombre }}
+                        <label for="id_institucion" class="rotulo block">Institución</label>
+                        <input id="id_institucion" name="institucion" type="text" maxlength="255"
+                               value="{{ form.institucion.value|default_if_none:'Universidad Tecnológica del Centro' }}"
+                               class="campo mt-1 text-base">
+                        {% if form.institucion.errors %}
+                        <p class="mt-1 text-sm text-lacre">{{ form.institucion.errors|join:", " }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <label for="id_anio_publicacion" class="rotulo block">Año de publicación *</label>
+                        <input id="id_anio_publicacion" name="anio_publicacion" type="number" required min="1900"
+                               value="{{ form.anio_publicacion.value|default_if_none:'' }}"
+                               class="campo mt-1 font-mono text-base">
+                        {% if form.anio_publicacion.errors %}
+                        <p class="mt-1 text-sm text-lacre">{{ form.anio_publicacion.errors|join:", " }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <label for="id_estado" class="rotulo block">Estado *</label>
+                        <select id="id_estado" name="estado" required class="campo mt-1 cursor-pointer text-base">
+                            {% if editing_doc %}
+                                {% for code, label in allowed_edit_states %}
+                                <option value="{{ code }}" class="bg-sheet text-ink"
+                                        {% if form.estado.value|stringformat:"s" == code %}selected{% endif %}>
+                                    {{ label }}
                                 </option>
                                 {% endfor %}
-                            </optgroup>
-                            {% endfor %}
+                            {% else %}
+                                {% for code, label in form.fields.estado.choices %}
+                                <option value="{{ code }}" class="bg-sheet text-ink"
+                                        {% if form.estado.value|stringformat:"s" == code %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            {% endif %}
                         </select>
-                    </div>
-
-                    <div class="sm:col-span-3">
-                        <label for="linea" class="rotulo block">Línea de investigación *</label>
-                        <input id="linea" name="linea" type="text" required
-                               value="{{ editing_teg.linea|default:'' }}"
-                               placeholder="Ej. Sistemas de potencia"
-                               class="campo mt-1 text-base">
-                    </div>
-
-                    <div class="sm:col-span-3">
-                        <label for="fecha_defensa" class="rotulo block">Fecha de defensa *</label>
-                        <input id="fecha_defensa" name="fecha_defensa" type="date" required
-                               value="{{ editing_teg.fecha_iso|default:'2026-11-19' }}"
-                               class="campo mt-1 font-mono text-sm">
+                        {% if form.estado.errors %}
+                        <p class="mt-1 text-sm text-lacre">{{ form.estado.errors|join:", " }}</p>
+                        {% endif %}
                     </div>
                 </div>
 
+                <!-- Explicación explícita del flujo estricto de publicación -->
+                <div class="border-l-2 border-unitec bg-paper p-4 text-sm text-ink-soft">
+                    <span class="rotulo block text-unitec">Regla de visibilidad y publicación</span>
+                    <p class="mt-1 leading-relaxed">{{ strict_flow_explanation }}</p>
+                </div>
+
                 <div>
-                    <label for="palabras_clave" class="rotulo block">Palabras clave (separadas por coma) *</label>
-                    <input id="palabras_clave" name="palabras_clave" type="text" required
-                           value="{{ editing_teg.claves_texto|default:'' }}"
-                           placeholder="Ej. aprendizaje profundo, transformadores, mantenimiento predictivo"
+                    <label for="id_palabras_clave" class="rotulo block">Palabras clave (separadas por coma)</label>
+                    <input id="id_palabras_clave" name="palabras_clave" type="text" maxlength="255"
+                           value="{{ form.palabras_clave.value|default_if_none:'' }}"
+                           placeholder="Ej. aprendizaje profundo, ciberseguridad, arquitectura web"
                            class="campo mt-1">
+                    {% if form.palabras_clave.errors %}
+                    <p class="mt-1 text-sm text-lacre">{{ form.palabras_clave.errors|join:", " }}</p>
+                    {% endif %}
                 </div>
 
                 <div>
-                    <label for="resumen" class="rotulo mb-2 block">Resumen *</label>
-                    <textarea id="resumen" name="resumen" rows="4" required
+                    <label for="id_resumen" class="rotulo mb-2 block">Resumen *</label>
+                    <textarea id="id_resumen" name="resumen" rows="4" required
                               placeholder="Síntesis del problema, metodología empleada y principales resultados..."
-                              class="campo-caja leading-relaxed">{{ editing_teg.resumen|default:'' }}</textarea>
+                              class="campo-caja leading-relaxed">{{ form.resumen.value|default_if_none:'' }}</textarea>
+                    {% if form.resumen.errors %}
+                    <p class="mt-1 text-sm text-lacre">{{ form.resumen.errors|join:", " }}</p>
+                    {% endif %}
                 </div>
             </div>
         </section>
 
-        <!-- Bloque 2: Dos áreas diferenciadas de carga (Drag & Drop con bordes discontinuos) -->
+        <!-- Bloque 2: Archivo PDF validado -->
         <section class="space-y-4">
             <h2 class="font-serif text-2xl font-medium">
-                2. Archivos digitales del trabajo
+                2. Archivo digital del trabajo (PDF)
             </h2>
 
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-
-                <!-- Área Drag & Drop 1: Documento PDF principal del TEG -->
-                <div class="drop-zone flex flex-col justify-between border-2 border-dashed border-ink/40 bg-sheet p-6 text-center transition-colors hover:border-unitec"
-                     data-input="archivo_pdf" data-status="status_pdf">
-                    <div class="space-y-2">
-                        <span class="rotulo text-unitec">Archivo 01 · Tomo principal</span>
-                        <h3 class="font-serif text-xl font-medium">
-                            Documento PDF del TEG
-                        </h3>
-                        <p class="text-sm italic text-ink-soft">
-                            Arrastre y suelte el documento completo en formato PDF o selecciónelo desde su equipo.
-                        </p>
-                        <p id="status_pdf" class="mt-2 font-mono text-xs text-unitec">
-                            {% if editing_teg %}Actual: {{ editing_teg.archivo_pdf }} ({{ editing_teg.peso_pdf }}){% endif %}
-                        </p>
-                    </div>
-
-                    <div class="mt-6 border-t border-rule pt-4">
-                        <label for="archivo_pdf" class="boton-secundario w-full cursor-pointer">
-                            Seleccionar archivo PDF
-                        </label>
-                        <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf"
-                               class="mt-2 block w-full font-mono text-xs text-ink-soft file:mr-3 file:border-0 file:bg-paper file:px-2.5 file:py-1 file:font-mono file:text-xs file:text-ink">
-                    </div>
+            <div class="drop-zone flex flex-col justify-between border-2 border-dashed border-ink/40 bg-sheet p-7 text-center transition-colors hover:border-unitec"
+                 data-input="id_archivo" data-status="status_pdf">
+                <div class="space-y-2">
+                    <span class="rotulo text-unitec">Almacenamiento institucional · Máximo {{ max_pdf_mb }} MB</span>
+                    <h3 class="font-serif text-xl font-medium">
+                        Documento PDF principal
+                    </h3>
+                    <p class="text-sm italic text-ink-soft">
+                        Arrastre y suelte el documento en formato PDF válido (firma <code>%PDF-</code>) o selecciónelo desde su equipo.
+                        {% if editing_doc %}Déjelo vacío si desea conservar el archivo actual.{% endif %}
+                    </p>
+                    <p id="status_pdf" class="mt-2 font-mono text-xs text-unitec">
+                        {% if editing_doc %}Actual: {{ editing_doc.archivo_nombre }} ({{ editing_doc.peso_pdf }}){% endif %}
+                    </p>
+                    {% if form.archivo.errors %}
+                    <p class="mt-2 text-sm font-medium text-lacre">{{ form.archivo.errors|join:", " }}</p>
+                    {% endif %}
                 </div>
 
-                <!-- Área Drag & Drop 2: Láminas de presentación de la defensa -->
-                <div class="drop-zone flex flex-col justify-between border-2 border-dashed border-ink/40 bg-sheet p-6 text-center transition-colors hover:border-unitec"
-                     data-input="archivo_laminas" data-status="status_laminas">
-                    <div class="space-y-2">
-                        <span class="rotulo text-lacre">Archivo 02 · Defensa</span>
-                        <h3 class="font-serif text-xl font-medium">
-                            Láminas de presentación
-                        </h3>
-                        <p class="text-sm italic text-ink-soft">
-                            Arrastre y suelte la presentación utilizada en la defensa (PDF o PPTX).
-                        </p>
-                        <p id="status_laminas" class="mt-2 font-mono text-xs text-lacre">
-                            {% if editing_teg %}Actual: {{ editing_teg.archivo_laminas }} ({{ editing_teg.peso_laminas }}){% endif %}
-                        </p>
-                    </div>
-
-                    <div class="mt-6 border-t border-rule pt-4">
-                        <label for="archivo_laminas" class="boton-secundario w-full cursor-pointer">
-                            Seleccionar presentación
-                        </label>
-                        <input id="archivo_laminas" name="archivo_laminas" type="file" accept=".pdf,.pptx"
-                               class="mt-2 block w-full font-mono text-xs text-ink-soft file:mr-3 file:border-0 file:bg-paper file:px-2.5 file:py-1 file:font-mono file:text-xs file:text-ink">
-                    </div>
+                <div class="mx-auto mt-6 w-full max-w-md border-t border-rule pt-4">
+                    <label for="id_archivo" class="boton-secundario w-full cursor-pointer">
+                        Seleccionar archivo PDF
+                    </label>
+                    <input id="id_archivo" name="archivo" type="file" accept=".pdf,application/pdf"
+                           {% if not editing_doc %}required{% endif %}
+                           class="mt-2 block w-full font-mono text-xs text-ink-soft file:mr-3 file:border-0 file:bg-paper file:px-2.5 file:py-1 file:font-mono file:text-xs file:text-ink">
                 </div>
             </div>
         </section>
 
         <!-- Acciones finales -->
         <div class="flex items-center justify-end gap-3 border-t border-rule pt-6">
-            {% if editing_teg %}
-                <a href="{% url 'detalle' editing_teg.id %}" class="boton-secundario">Cancelar</a>
+            {% if editing_doc %}
+                <a href="{% url 'detalle' editing_doc.id %}" class="boton-secundario">Cancelar</a>
                 <button type="submit" class="boton-primario px-6 py-3">Guardar cambios</button>
             {% else %}
                 <a href="{% url 'dashboard' %}" class="boton-secundario">Cancelar</a>
