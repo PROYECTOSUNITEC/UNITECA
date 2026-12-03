@@ -7,36 +7,16 @@ from django.shortcuts import redirect, render
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-ROL_COOKIE = "uniteca_rol"
+from accounts.permissions import (
+    ROL_ADMIN,
+    ROL_COORDINADOR,
+    get_user_profile,
+    render_forbidden,
+    role_required,
+)
+
 CUSTOM_TEGS_SESSION_KEY = "uniteca_custom_tegs"
 EDITED_TEGS_SESSION_KEY = "uniteca_edited_tegs"
-
-ROLES_CONFIG = {
-    "estudiante": {
-        "role_key": "estudiante",
-        "role_label": "Estudiante",
-        "name": "Gabriel Morales",
-        "initials": "GM",
-        "can_download": False,
-        "can_manage": False,
-    },
-    "academico": {
-        "role_key": "academico",
-        "role_label": "Personal Académico",
-        "name": "Valentina Acevedo",
-        "initials": "VA",
-        "can_download": True,
-        "can_manage": False,
-    },
-    "admin": {
-        "role_key": "admin",
-        "role_label": "Administrador",
-        "name": "Ricardo Valero",
-        "initials": "RV",
-        "can_download": True,
-        "can_manage": True,
-    },
-}
 
 ROLE_MATRIX = [
     {
@@ -487,53 +467,11 @@ def _enriquecer(teg: dict) -> dict:
 
 
 def _get_current_user(request: HttpRequest) -> dict:
-    rol_param = request.GET.get("rol", "").lower()
-    if rol_param in ROLES_CONFIG:
-        return ROLES_CONFIG[rol_param]
-
-    user = request.user
-    if user.is_authenticated:
-        roles_nombres = list(user.roles.values_list("nombre", flat=True))
-        if user.is_superuser or "Administrador" in roles_nombres or "Coordinador" in roles_nombres:
-            role_key = "admin"
-            if "Administrador" in roles_nombres or user.is_superuser:
-                role_label = "Administrador"
-            else:
-                role_label = "Coordinador"
-            can_download = True
-            can_manage = True
-        elif "Tutor" in roles_nombres:
-            role_key = "academico"
-            role_label = "Personal Académico"
-            can_download = True
-            can_manage = False
-        else:
-            role_key = "estudiante"
-            role_label = roles_nombres[0] if roles_nombres else "Estudiante"
-            can_download = False
-            can_manage = False
-
-        full_name = user.get_full_name() or user.email
-        initials = "".join(p[0].upper() for p in full_name.split()[:2]) or "U"
-        return {
-            "role_key": role_key,
-            "role_label": role_label,
-            "name": full_name,
-            "initials": initials,
-            "can_download": can_download,
-            "can_manage": can_manage,
-        }
-
-    role_key = request.COOKIES.get(ROL_COOKIE) or "academico"
-    return ROLES_CONFIG.get(role_key.lower(), ROLES_CONFIG["academico"])
+    return get_user_profile(request.user)
 
 
 def _render(request: HttpRequest, template: str, context: dict) -> HttpResponse:
-    response = render(request, template, context)
-    role_key = request.GET.get("rol", "").lower()
-    if role_key in ROLES_CONFIG:
-        response.set_cookie(ROL_COOKIE, role_key, samesite="Lax")
-    return response
+    return render(request, template, context)
 
 
 def _coincide(teg: dict, consulta: str, campo: str) -> bool:
@@ -698,11 +636,10 @@ def detalle_view(request: HttpRequest, teg_id: int) -> HttpResponse:
 def descargar_archivo_view(request: HttpRequest, teg_id: int, tipo: str) -> HttpResponse:
     current_user = _get_current_user(request)
     if not current_user["can_download"]:
-        messages.warning(
+        return render_forbidden(
             request,
             "Su rol actual solo permite lectura en línea. La descarga requiere rol académico.",
         )
-        return redirect("detalle", teg_id=teg_id)
 
     base = next((item for item in _all_tegs(request) if item["id"] == teg_id), None)
     if base is None:
@@ -795,7 +732,7 @@ def _build_teg_from_post(request: HttpRequest, new_id: int, existing: dict | Non
     }
 
 
-@login_required
+@role_required(ROL_ADMIN, ROL_COORDINADOR)
 def upload_view(request: HttpRequest) -> HttpResponse:
     current_user = _get_current_user(request)
     if request.method == "POST":
@@ -819,7 +756,7 @@ def upload_view(request: HttpRequest) -> HttpResponse:
     return _render(request, "core/upload.html", context)
 
 
-@login_required
+@role_required(ROL_ADMIN, ROL_COORDINADOR)
 def editar_view(request: HttpRequest, teg_id: int) -> HttpResponse:
     current_user = _get_current_user(request)
     base = next((item for item in _all_tegs(request) if item["id"] == teg_id), None)

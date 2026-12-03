@@ -6,27 +6,15 @@
 {% block content %}
 <div class="space-y-12">
 
-    <!-- Barra superior: regreso al catálogo y selector de rol -->
+    <!-- Barra superior: regreso al catálogo y rol activo -->
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
         <a href="{% url 'dashboard' %}" class="enlace font-sans text-xs uppercase tracking-wider">
             ← Volver al catálogo
         </a>
 
-        <div class="flex items-center gap-1.5 font-sans text-xs">
-            <span class="rotulo mr-1">Vista por rol:</span>
-            <a href="{% url 'detalle' teg.id %}?rol=estudiante"
-               class="rounded-[2px] border px-2.5 py-1 uppercase tracking-wider {% if current_user.role_key == 'estudiante' %}border-ink bg-ink text-paper{% else %}border-rule text-ink-soft hover:text-ink{% endif %}">
-                Estudiante
-            </a>
-            <a href="{% url 'detalle' teg.id %}?rol=academico"
-               class="rounded-[2px] border px-2.5 py-1 uppercase tracking-wider {% if current_user.role_key == 'academico' %}border-ink bg-ink text-paper{% else %}border-rule text-ink-soft hover:text-ink{% endif %}">
-                Académico
-            </a>
-            <a href="{% url 'detalle' teg.id %}?rol=admin"
-               class="rounded-[2px] border px-2.5 py-1 uppercase tracking-wider {% if current_user.role_key == 'admin' %}border-ink bg-ink text-paper{% else %}border-rule text-ink-soft hover:text-ink{% endif %}">
-                Administrador
-            </a>
-        </div>
+        <span class="font-mono text-xs uppercase text-ink-soft">
+            Perfil activo: <strong class="text-ink">{{ current_user.role_label }}</strong>
+        </span>
     </div>
 
     <!-- Panel superior: Metadatos del TEG y opciones de descarga según rol -->
@@ -75,12 +63,12 @@
 
                 {% if current_user.can_download %}
                 <div class="mt-4 space-y-3">
-                    <a href="{% url 'descargar_archivo' teg.id 'pdf' %}?rol={{ current_user.role_key }}"
+                    <a href="{% url 'descargar_archivo' teg.id 'pdf' %}"
                        class="boton-primario w-full justify-between">
                         <span>↓ Descargar tomo PDF</span>
                         <span class="font-mono text-xs opacity-90">{{ teg.peso_pdf }}</span>
                     </a>
-                    <a href="{% url 'descargar_archivo' teg.id 'laminas' %}?rol={{ current_user.role_key }}"
+                    <a href="{% url 'descargar_archivo' teg.id 'laminas' %}"
                        class="boton-secundario w-full justify-between">
                         <span>↓ Descargar láminas</span>
                         <span class="font-mono text-xs">{{ teg.peso_laminas }}</span>

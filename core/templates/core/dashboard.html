@@ -18,9 +18,11 @@
                     Universidad Tecnológica del Centro.
                 </p>
             </div>
+            {% if current_user.can_manage %}
             <a href="{% url 'upload' %}" class="boton-primario py-3 px-6">
                 + Registrar documento
             </a>
+            {% endif %}
         </div>
 
         <!-- Barra de búsqueda central -->
