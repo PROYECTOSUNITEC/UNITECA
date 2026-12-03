@@ -1,0 +1,309 @@
+{% extends "core/base.html" %}
+
+{% block title %}Gestión de catálogos · UNITECa{% endblock %}
+
+{% block content %}
+<div class="space-y-12">
+
+    <!-- Encabezado -->
+    <section class="flex flex-wrap items-end justify-between gap-6 border-b border-rule pb-8">
+        <div>
+            <p class="rotulo">Administración académica · Taxonomía del repositorio</p>
+            <h1 class="mt-2 font-serif text-4xl font-medium tracking-tight sm:text-5xl">
+                Gestión de catálogos
+            </h1>
+            <p class="mt-2 max-w-2xl text-lg text-ink-soft">
+                Defina y actualice las categorías documentales y líneas de investigación empleadas
+                para clasificar los trabajos depositados en UNITECa.
+            </p>
+        </div>
+        <a href="{% url 'dashboard' %}" class="boton-secundario">← Volver al catálogo</a>
+    </section>
+
+    <!-- Filtro global -->
+    <form method="get" action="{% url 'catalogos_admin' %}"
+          class="flex flex-wrap items-end gap-3 border border-rule bg-sheet p-4">
+        <div class="min-w-[240px] flex-1">
+            <label for="q_catalogos" class="rotulo block">Buscar en categorías y líneas</label>
+            <input id="q_catalogos" type="search" name="q" value="{{ filters.q }}"
+                   placeholder="Nombre o palabra clave de la descripción..."
+                   class="campo-caja mt-1 py-1.5 text-sm">
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="boton-primario py-2">Filtrar</button>
+            {% if filters.q %}
+            <a href="{% url 'catalogos_admin' %}" class="boton-secundario py-2">Limpiar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <!-- Sección 1: Categorías de documento -->
+    <section id="categorias" class="space-y-6">
+        <div class="border-b border-rule pb-3">
+            <p class="rotulo">Clasificación por formato académico</p>
+            <h2 class="mt-1 font-serif text-3xl font-medium">Categorías de documento</h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <aside class="lg:col-span-4">
+                <form method="post" action="{% url 'catalogos_admin' %}"
+                      class="space-y-4 border border-rule bg-sheet p-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="crear_categoria">
+                    <input type="hidden" name="q" value="{{ filters.q }}">
+
+                    <div class="border-b border-rule pb-2">
+                        <p class="rotulo">Nuevo tipo documental</p>
+                        <h3 class="mt-1 font-serif text-xl font-medium">Registrar categoría</h3>
+                    </div>
+
+                    <div>
+                        <label for="new_cat_nombre" class="rotulo block">Nombre *</label>
+                        <input id="new_cat_nombre" name="nombre" type="text" required maxlength="100"
+                               placeholder="Ej. Trabajo Especial de Grado"
+                               class="campo mt-1 text-base">
+                    </div>
+
+                    <div>
+                        <label for="new_cat_desc" class="rotulo block">Descripción</label>
+                        <textarea id="new_cat_desc" name="descripcion" rows="3"
+                                  placeholder="Alcance o criterio de uso en el repositorio..."
+                                  class="campo-caja mt-1 text-sm"></textarea>
+                    </div>
+
+                    <button type="submit" class="boton-primario w-full py-2.5">
+                        Guardar categoría
+                    </button>
+                </form>
+            </aside>
+
+            <div class="lg:col-span-8">
+                <div class="overflow-x-auto border border-rule bg-sheet">
+                    <table class="w-full border-collapse text-left">
+                        <thead>
+                            <tr class="border-b-2 border-ink bg-paper/60">
+                                <th class="px-4 py-3 font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em]">
+                                    Categoría
+                                </th>
+                                <th class="px-4 py-3 font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em]">
+                                    Documentos
+                                </th>
+                                <th class="px-4 py-3 text-right font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em]">
+                                    Acciones
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-rule">
+                            {% for cat in categorias %}
+                            <tr class="align-top">
+                                <td class="px-4 py-4">
+                                    <p class="versalitas text-lg font-medium leading-tight">
+                                        {{ cat.nombre }}
+                                    </p>
+                                    <p class="mt-1 text-sm text-ink-soft">
+                                        {{ cat.descripcion|default:"Sin descripción registrada." }}
+                                    </p>
+
+                                    <details class="mt-3">
+                                        <summary class="enlace cursor-pointer font-sans text-xs uppercase tracking-wider">
+                                            Editar categoría
+                                        </summary>
+                                        <form method="post" action="{% url 'catalogos_admin' %}"
+                                              class="mt-3 space-y-3 border border-rule bg-paper/50 p-3">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="accion" value="editar_categoria">
+                                            <input type="hidden" name="item_id" value="{{ cat.pk }}">
+                                            <input type="hidden" name="q" value="{{ filters.q }}">
+                                            <div>
+                                                <label class="rotulo block">Nombre *</label>
+                                                <input name="nombre" type="text" required maxlength="100"
+                                                       value="{{ cat.nombre }}"
+                                                       class="campo-caja mt-1 py-1.5 text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="rotulo block">Descripción</label>
+                                                <textarea name="descripcion" rows="2"
+                                                          class="campo-caja mt-1 text-sm">{{ cat.descripcion }}</textarea>
+                                            </div>
+                                            <button type="submit" class="boton-primario py-1.5 px-3 text-[0.68rem]">
+                                                Actualizar
+                                            </button>
+                                        </form>
+                                    </details>
+                                </td>
+                                <td class="px-4 py-4">
+                                    <span class="inline-block border border-rule px-2.5 py-0.5 font-mono text-xs text-ink-soft">
+                                        {{ cat.documentos_count }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-4 text-right">
+                                    {% if cat.documentos_count > 0 %}
+                                    <span class="font-mono text-xs italic text-ink-soft"
+                                          title="No eliminable mientras tenga documentos asociados">
+                                        En uso
+                                    </span>
+                                    {% else %}
+                                    <form method="post" action="{% url 'catalogos_admin' %}"
+                                          onsubmit="if (!$(this).data('confirmed')) { event.preventDefault(); sConfirm(this, 'Eliminar categoría', '¿Confirma eliminar «{{ cat.nombre|escapejs }}»?'); }">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="eliminar_categoria">
+                                        <input type="hidden" name="item_id" value="{{ cat.pk }}">
+                                        <input type="hidden" name="q" value="{{ filters.q }}">
+                                        <button type="submit"
+                                                class="boton-secundario border-lacre py-1 px-2.5 text-[0.66rem] text-lacre hover:bg-lacre hover:text-paper">
+                                            Eliminar
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="px-4 py-10 text-center italic text-ink-soft">
+                                    No se encontraron categorías con los criterios indicados.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sección 2: Líneas de investigación -->
+    <section id="lineas" class="space-y-6 border-t border-rule pt-10">
+        <div class="border-b border-rule pb-3">
+            <p class="rotulo">Áreas temáticas institucionales</p>
+            <h2 class="mt-1 font-serif text-3xl font-medium">Líneas de investigación</h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <aside class="lg:col-span-4">
+                <form method="post" action="{% url 'catalogos_admin' %}"
+                      class="space-y-4 border border-rule bg-sheet p-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="crear_linea">
+                    <input type="hidden" name="q" value="{{ filters.q }}">
+
+                    <div class="border-b border-rule pb-2">
+                        <p class="rotulo">Nueva línea temática</p>
+                        <h3 class="mt-1 font-serif text-xl font-medium">Registrar línea</h3>
+                    </div>
+
+                    <div>
+                        <label for="new_linea_nombre" class="rotulo block">Nombre *</label>
+                        <input id="new_linea_nombre" name="nombre" type="text" required maxlength="150"
+                               placeholder="Ej. Automatización y Control"
+                               class="campo mt-1 text-base">
+                    </div>
+
+                    <div>
+                        <label for="new_linea_desc" class="rotulo block">Descripción</label>
+                        <textarea id="new_linea_desc" name="descripcion" rows="3"
+                                  placeholder="Temas, proyectos y enfoques comprendidos..."
+                                  class="campo-caja mt-1 text-sm"></textarea>
+                    </div>
+
+                    <button type="submit" class="boton-primario w-full py-2.5">
+                        Guardar línea
+                    </button>
+                </form>
+            </aside>
+
+            <div class="lg:col-span-8">
+                <div class="overflow-x-auto border border-rule bg-sheet">
+                    <table class="w-full border-collapse text-left">
+                        <thead>
+                            <tr class="border-b-2 border-ink bg-paper/60">
+                                <th class="px-4 py-3 font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em]">
+                                    Línea de investigación
+                                </th>
+                                <th class="px-4 py-3 font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em]">
+                                    Documentos
+                                </th>
+                                <th class="px-4 py-3 text-right font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em]">
+                                    Acciones
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-rule">
+                            {% for linea in lineas %}
+                            <tr class="align-top">
+                                <td class="px-4 py-4">
+                                    <p class="versalitas text-lg font-medium leading-tight">
+                                        {{ linea.nombre }}
+                                    </p>
+                                    <p class="mt-1 text-sm text-ink-soft">
+                                        {{ linea.descripcion|default:"Sin descripción registrada." }}
+                                    </p>
+
+                                    <details class="mt-3">
+                                        <summary class="enlace cursor-pointer font-sans text-xs uppercase tracking-wider">
+                                            Editar línea
+                                        </summary>
+                                        <form method="post" action="{% url 'catalogos_admin' %}"
+                                              class="mt-3 space-y-3 border border-rule bg-paper/50 p-3">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="accion" value="editar_linea">
+                                            <input type="hidden" name="item_id" value="{{ linea.pk }}">
+                                            <input type="hidden" name="q" value="{{ filters.q }}">
+                                            <div>
+                                                <label class="rotulo block">Nombre *</label>
+                                                <input name="nombre" type="text" required maxlength="150"
+                                                       value="{{ linea.nombre }}"
+                                                       class="campo-caja mt-1 py-1.5 text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="rotulo block">Descripción</label>
+                                                <textarea name="descripcion" rows="2"
+                                                          class="campo-caja mt-1 text-sm">{{ linea.descripcion }}</textarea>
+                                            </div>
+                                            <button type="submit" class="boton-primario py-1.5 px-3 text-[0.68rem]">
+                                                Actualizar
+                                            </button>
+                                        </form>
+                                    </details>
+                                </td>
+                                <td class="px-4 py-4">
+                                    <span class="inline-block border border-rule px-2.5 py-0.5 font-mono text-xs text-ink-soft">
+                                        {{ linea.documentos_count }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-4 text-right">
+                                    {% if linea.documentos_count > 0 %}
+                                    <span class="font-mono text-xs italic text-ink-soft"
+                                          title="No eliminable mientras tenga documentos asociados">
+                                        En uso
+                                    </span>
+                                    {% else %}
+                                    <form method="post" action="{% url 'catalogos_admin' %}"
+                                          onsubmit="if (!$(this).data('confirmed')) { event.preventDefault(); sConfirm(this, 'Eliminar línea', '¿Confirma eliminar «{{ linea.nombre|escapejs }}»?'); }">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="eliminar_linea">
+                                        <input type="hidden" name="item_id" value="{{ linea.pk }}">
+                                        <input type="hidden" name="q" value="{{ filters.q }}">
+                                        <button type="submit"
+                                                class="boton-secundario border-lacre py-1 px-2.5 text-[0.66rem] text-lacre hover:bg-lacre hover:text-paper">
+                                            Eliminar
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="px-4 py-10 text-center italic text-ink-soft">
+                                    No se encontraron líneas de investigación con los criterios indicados.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}
