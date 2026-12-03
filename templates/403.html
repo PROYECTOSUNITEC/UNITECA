@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+
+{% block title %}Acceso denegado (403) · UNITECa{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl py-10">
+    <div class="border border-rule bg-sheet p-8 sm:p-10">
+        <div class="flex items-center justify-between border-b border-rule pb-4">
+            <span class="rotulo text-lacre">Error 403 · Acceso restringido</span>
+            <span class="font-mono text-xs text-ink-soft">
+                [ {{ current_user.role_label|default:"Usuario" }} ]
+            </span>
+        </div>
+
+        <h1 class="mt-5 font-serif text-3xl font-medium tracking-tight sm:text-4xl">
+            No dispone de permisos para esta operación
+        </h1>
+
+        <p class="mt-4 text-lg leading-relaxed text-ink-soft">
+            {{ forbidden_message|default:"Su perfil actual no está autorizado para acceder a este recurso." }}
+        </p>
+
+        <div class="mt-8 flex flex-wrap gap-3 border-t border-rule pt-6">
+            <a href="{% url 'dashboard' %}" class="boton-primario">
+                ← Volver al catálogo
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

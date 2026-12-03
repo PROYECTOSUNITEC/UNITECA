@@ -196,12 +196,19 @@
                 <li>
                     <a href="{% url 'dashboard' %}" class="border-b-2 pb-1 transition-colors {% if actual == 'dashboard' or actual == 'detalle' %}border-unitec text-ink{% else %}border-transparent text-ink-soft hover:text-ink{% endif %}">Catálogo</a>
                 </li>
+                {% if current_user.is_admin %}
+                <li>
+                    <a href="{% url 'usuarios_admin' %}" class="border-b-2 pb-1 transition-colors {% if actual == 'usuarios_admin' %}border-unitec text-ink{% else %}border-transparent text-ink-soft hover:text-ink{% endif %}">Usuarios</a>
+                </li>
+                {% endif %}
             </ul>
             {% endwith %}
 
+            {% if current_user.can_manage %}
             <a href="{% url 'upload' %}" class="boton-primario py-1.5 px-4 text-[0.72rem]">
                 + Registrar documento
             </a>
+            {% endif %}
         </nav>
     </header>
 
@@ -223,7 +230,12 @@
             </div>
             <ul class="flex flex-wrap gap-x-6 gap-y-2 font-sans text-xs uppercase tracking-wider text-ink-soft">
                 <li><a href="{% url 'dashboard' %}" class="hover:text-unitec">Catálogo</a></li>
+                {% if current_user.can_manage %}
                 <li><a href="{% url 'upload' %}" class="hover:text-unitec">Registrar documento</a></li>
+                {% endif %}
+                {% if current_user.is_admin %}
+                <li><a href="{% url 'usuarios_admin' %}" class="hover:text-unitec">Usuarios</a></li>
+                {% endif %}
             </ul>
         </div>
     </footer>

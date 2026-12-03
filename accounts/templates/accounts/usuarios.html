@@ -1,0 +1,265 @@
+{% extends "core/base.html" %}
+
+{% block title %}Administración de usuarios · UNITECa{% endblock %}
+
+{% block content %}
+<div class="space-y-12">
+
+    <!-- Encabezado -->
+    <section class="flex flex-wrap items-end justify-between gap-6 border-b border-rule pb-8">
+        <div>
+            <p class="rotulo">Administración del sistema · Control de acceso</p>
+            <h1 class="mt-2 font-serif text-4xl font-medium tracking-tight sm:text-5xl">
+                Gestión de usuarios y roles
+            </h1>
+            <p class="mt-2 max-w-2xl text-lg text-ink-soft">
+                Administre las cuentas institucionales, asigne perfiles de acceso y suspenda o
+                reactive usuarios registrados en el repositorio.
+            </p>
+        </div>
+        <a href="{% url 'dashboard' %}" class="boton-secundario">← Volver al catálogo</a>
+    </section>
+
+    <!-- Filtros y creación rápida -->
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+
+        <!-- Formulario para crear usuario -->
+        <aside class="lg:col-span-4">
+            <form method="post" action="{% url 'usuarios_admin' %}"
+                  class="space-y-5 border border-rule bg-sheet p-6">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="crear_usuario">
+
+                <div class="border-b border-rule pb-3">
+                    <p class="rotulo">Alta institucional</p>
+                    <h2 class="mt-1 font-serif text-2xl font-medium">Registrar usuario</h2>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="new_nombre" class="rotulo block">Nombre *</label>
+                        <input id="new_nombre" name="nombre" type="text" required
+                               placeholder="Nombre" class="campo mt-1 text-base">
+                    </div>
+                    <div>
+                        <label for="new_apellido" class="rotulo block">Apellido *</label>
+                        <input id="new_apellido" name="apellido" type="text" required
+                               placeholder="Apellido" class="campo mt-1 text-base">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="new_email" class="rotulo block">Correo institucional *</label>
+                    <input id="new_email" name="email" type="email" required
+                           placeholder="usuario@unitec.edu.ve" class="campo mt-1 text-base">
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="new_password" class="rotulo block">Contraseña inicial *</label>
+                        <input id="new_password" name="password" type="password" required
+                               minlength="8" placeholder="Mín. 8 caracteres"
+                               class="campo mt-1 text-base">
+                    </div>
+                    <div>
+                        <label for="new_estado" class="rotulo block">Estado inicial</label>
+                        <select id="new_estado" name="estado"
+                                class="campo-caja mt-1 py-1.5 font-sans text-sm">
+                            {% for valor, etiqueta in estados %}
+                            <option value="{{ valor }}">{{ etiqueta }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="border-t border-rule pt-4">
+                    <p class="rotulo mb-2.5">Roles asignados</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        {% for rol in roles %}
+                        <label class="flex cursor-pointer items-center gap-2 text-sm">
+                            <input type="checkbox" name="rol_ids" value="{{ rol.id }}"
+                                   {% if rol.nombre == 'Estudiante' %}checked{% endif %}
+                                   class="h-3.5 w-3.5 rounded-[1px] border-rule bg-paper text-unitec focus:ring-0">
+                            <span>{{ rol.nombre }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <button type="submit" class="boton-primario w-full py-2.5">
+                    Crear usuario
+                </button>
+            </form>
+        </aside>
+
+        <!-- Listado y filtros de usuarios -->
+        <section class="lg:col-span-8 space-y-6">
+            <form method="get" action="{% url 'usuarios_admin' %}"
+                  class="grid grid-cols-1 gap-3 border border-rule bg-sheet p-4 sm:grid-cols-12 sm:items-end">
+                <div class="sm:col-span-5">
+                    <label for="q_users" class="rotulo block">Buscar usuario</label>
+                    <input id="q_users" type="search" name="q" value="{{ filters.q }}"
+                           placeholder="Nombre, apellido o correo..."
+                           class="campo-caja mt-1 py-1.5 text-sm">
+                </div>
+                <div class="sm:col-span-3">
+                    <label for="f_estado" class="rotulo block">Estado</label>
+                    <select id="f_estado" name="estado" class="campo-caja mt-1 py-1.5 font-sans text-sm">
+                        <option value="">Todos</option>
+                        {% for valor, etiqueta in estados %}
+                        <option value="{{ valor }}" {% if filters.estado == valor %}selected{% endif %}>
+                            {{ etiqueta }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="f_rol" class="rotulo block">Rol</label>
+                    <select id="f_rol" name="rol" class="campo-caja mt-1 py-1.5 font-sans text-sm">
+                        <option value="">Todos</option>
+                        {% for rol in roles %}
+                        <option value="{{ rol.id }}" {% if filters.rol == rol.id|stringformat:'s' %}selected{% endif %}>
+                            {{ rol.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="sm:col-span-2 flex gap-2">
+                    <button type="submit" class="boton-primario w-full py-2">Filtrar</button>
+                </div>
+            </form>
+
+            <!-- Tabla booktabs de usuarios -->
+            <div class="overflow-x-auto border border-rule bg-sheet">
+                <table class="w-full border-collapse text-left">
+                    <thead>
+                        <tr class="border-b-2 border-ink bg-paper/60">
+                            <th class="px-4 py-3 font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em]">Usuario</th>
+                            <th class="px-4 py-3 font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em]">Estado</th>
+                            <th class="px-4 py-3 font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em]">Roles</th>
+                            <th class="px-4 py-3 font-sans text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-right">Control de acceso</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-rule">
+                        {% for u in usuarios %}
+                        <tr class="align-top {% if u.pk == request.user.pk %}bg-unitec/[0.04]{% endif %}">
+                            <td class="px-4 py-4">
+                                <p class="versalitas text-lg font-medium leading-tight">
+                                    {{ u.get_full_name|default:u.email }}
+                                    {% if u.pk == request.user.pk %}
+                                    <span class="ml-1 font-mono text-[0.65rem] text-unitec">(tú)</span>
+                                    {% endif %}
+                                </p>
+                                <p class="font-mono text-xs text-ink-soft">{{ u.email }}</p>
+                            </td>
+
+                            <td class="px-4 py-4">
+                                {% if u.estado == 'activo' %}
+                                <span class="inline-block border border-unitec/50 px-2 py-0.5 font-mono text-[0.7rem] uppercase text-unitec">
+                                    Activo
+                                </span>
+                                {% elif u.estado == 'suspendido' %}
+                                <span class="inline-block border border-lacre px-2 py-0.5 font-mono text-[0.7rem] uppercase text-lacre">
+                                    Suspendido
+                                </span>
+                                {% else %}
+                                <span class="inline-block border border-rule px-2 py-0.5 font-mono text-[0.7rem] uppercase text-ink-soft">
+                                    Inactivo
+                                </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="px-4 py-4">
+                                <form method="post" action="{% url 'usuarios_admin' %}" class="space-y-2">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="accion" value="actualizar_roles">
+                                    <input type="hidden" name="usuario_id" value="{{ u.pk }}">
+                                    <div class="flex flex-wrap gap-x-3 gap-y-1.5">
+                                        {% for rol in roles %}
+                                        <label class="flex cursor-pointer items-center gap-1.5 text-xs font-sans">
+                                            <input type="checkbox" name="rol_ids" value="{{ rol.id }}"
+                                                   {% if rol in u.roles.all %}checked{% endif %}
+                                                   class="h-3.5 w-3.5 rounded-[1px] border-rule bg-paper text-unitec focus:ring-0">
+                                            <span>{{ rol.nombre }}</span>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                    <button type="submit" class="enlace font-sans text-xs uppercase tracking-wider bg-transparent border-0 p-0 cursor-pointer">
+                                        Guardar roles
+                                    </button>
+                                </form>
+                            </td>
+
+                            <td class="px-4 py-4 text-right">
+                                {% if u.pk == request.user.pk %}
+                                <span class="font-mono text-xs italic text-ink-soft">Sesión actual</span>
+                                {% else %}
+                                <div class="flex flex-wrap justify-end gap-1.5">
+                                    {% if u.estado != 'activo' %}
+                                    <form method="post" action="{% url 'usuarios_admin' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="cambiar_estado">
+                                        <input type="hidden" name="usuario_id" value="{{ u.pk }}">
+                                        <input type="hidden" name="estado" value="activo">
+                                        <button type="submit" class="boton-secundario py-1 px-2.5 text-[0.66rem]">
+                                            Activar
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    {% if u.estado != 'suspendido' %}
+                                    <form method="post" action="{% url 'usuarios_admin' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="cambiar_estado">
+                                        <input type="hidden" name="usuario_id" value="{{ u.pk }}">
+                                        <input type="hidden" name="estado" value="suspendido">
+                                        <button type="submit" class="boton-secundario border-lacre text-lacre hover:bg-lacre hover:text-paper py-1 px-2.5 text-[0.66rem]">
+                                            Suspender
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    {% if u.estado != 'inactivo' %}
+                                    <form method="post" action="{% url 'usuarios_admin' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="cambiar_estado">
+                                        <input type="hidden" name="usuario_id" value="{{ u.pk }}">
+                                        <input type="hidden" name="estado" value="inactivo">
+                                        <button type="submit" class="boton-secundario py-1 px-2.5 text-[0.66rem]">
+                                            Desactivar
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="px-4 py-10 text-center text-ink-soft italic">
+                                No se encontraron usuarios con los criterios aplicados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginación -->
+            {% if page_obj.has_other_pages %}
+            <div class="flex items-center justify-between font-sans text-xs uppercase tracking-wider text-ink-soft">
+                <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                <div class="flex gap-2">
+                    {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}&q={{ filters.q|urlencode }}&estado={{ filters.estado }}&rol={{ filters.rol }}"
+                       class="boton-secundario py-1 px-3">Anterior</a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ filters.q|urlencode }}&estado={{ filters.estado }}&rol={{ filters.rol }}"
+                       class="boton-secundario py-1 px-3">Siguiente</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
